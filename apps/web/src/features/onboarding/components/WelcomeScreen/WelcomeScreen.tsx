@@ -6,8 +6,10 @@ export function WelcomeScreen({
   season,
   loading,
   error,
+  rememberLeague,
   onUsernameChange,
   onSeasonChange,
+  onRememberLeagueChange,
   onSubmit,
 }: WelcomeScreenProps) {
   const currentYear = new Date().getFullYear();
@@ -60,6 +62,17 @@ export function WelcomeScreen({
               </option>
             ))}
           </select>
+        </label>
+        <label className="remember-device">
+          <input
+            type="checkbox"
+            checked={rememberLeague}
+            onChange={(event) => onRememberLeagueChange(event.target.checked)}
+          />
+          <span>
+            <strong>Remember this league on this device</strong>
+            <small>Stores only your public username and last league selection.</small>
+          </span>
         </label>
         {error && (
           <div className="alert" role="alert">

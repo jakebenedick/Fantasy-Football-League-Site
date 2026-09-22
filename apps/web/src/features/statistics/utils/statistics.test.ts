@@ -36,8 +36,27 @@ describe("statistics utilities", () => {
         search: "receiver",
         position: "WR",
         rosterStatus: "available",
+        minimumGames: 1,
       })
     ).toEqual([availableReceiver]);
+  });
+
+  it("excludes players below the minimum games threshold", () => {
+    const oneGamePlayer = {
+      ...basePlayer,
+      sleeper_player_id: "2",
+      player_name: "One Game Player",
+      games: 1,
+    };
+
+    expect(
+      filterPlayers([basePlayer, oneGamePlayer], {
+        search: "",
+        position: "ALL",
+        rosterStatus: "all",
+        minimumGames: 4,
+      })
+    ).toEqual([basePlayer]);
   });
 
   it("formats percentage and decimal metrics consistently", () => {

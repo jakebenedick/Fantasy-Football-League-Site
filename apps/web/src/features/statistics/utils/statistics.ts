@@ -68,6 +68,7 @@ export type StatisticsFilters = {
   search: string;
   position: string;
   rosterStatus: "all" | "rostered" | "available";
+  minimumGames: number;
 };
 
 export function filterPlayers(
@@ -87,7 +88,13 @@ export function filterPlayers(
       filters.rosterStatus === "all" ||
       (filters.rosterStatus === "rostered" && player.roster_id !== null) ||
       (filters.rosterStatus === "available" && player.roster_id === null);
-    return matchesSearch && matchesPosition && matchesRoster;
+    const matchesMinimumGames = player.games >= filters.minimumGames;
+    return (
+      matchesSearch &&
+      matchesPosition &&
+      matchesRoster &&
+      matchesMinimumGames
+    );
   });
 }
 

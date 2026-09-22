@@ -132,6 +132,47 @@ class LeagueActivity(BaseModel):
     seasons_scanned: list[str] = Field(default_factory=list)
 
 
+class LeagueMatchupPlayer(BaseModel):
+    player_id: str
+    player_name: str
+    position: str | None = None
+    nfl_team: str | None = None
+    avatar_url: str | None = None
+    points: float = 0
+    starter: bool = False
+    lineup_slot: str | None = None
+
+
+class LeagueMatchupTeam(BaseModel):
+    roster_id: int
+    owner_id: str | None = None
+    manager_name: str
+    team_name: str | None = None
+    avatar_url: str | None = None
+    points: float = 0
+    starter_points: float = 0
+    bench_points: float = 0
+    players: list[LeagueMatchupPlayer] = Field(default_factory=list)
+
+
+class LeagueMatchupPair(BaseModel):
+    matchup_id: int
+    teams: list[LeagueMatchupTeam] = Field(default_factory=list)
+    winner_roster_id: int | None = None
+    margin: float = 0
+
+
+class LeagueMatchupWeek(BaseModel):
+    league_id: str
+    season: str
+    week: int
+    current_season: str
+    current_week: int
+    available_seasons: list[str] = Field(default_factory=list)
+    available_weeks: list[int] = Field(default_factory=list)
+    matchups: list[LeagueMatchupPair] = Field(default_factory=list)
+
+
 class TradeSide(BaseModel):
     roster_id: int
     manager_name: str
@@ -283,7 +324,9 @@ class PlayerTrendPoint(BaseModel):
     season: int
     week: int | None = None
     fantasy_points: float = 0
+    games: int = 0
     statistics: dict[str, float] = Field(default_factory=dict)
+    breakdown: list[ScoringBreakdownItem] = Field(default_factory=list)
 
 
 class PlayerTrendHistory(BaseModel):

@@ -17,7 +17,9 @@ export type PlayerTrendPoint = {
   season: number;
   week: number | null;
   fantasy_points: number;
+  games: number;
   statistics: ScoringAudit["players"][number]["statistics"];
+  breakdown: ScoringAudit["players"][number]["breakdown"];
 };
 
 export type PlayerTrendHistory = {

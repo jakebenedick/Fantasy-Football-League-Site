@@ -1,7 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- Sleeper avatar thumbnails are already CDN-sized. */
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { AppFooter } from "@/components/layout/AppFooter";
 import { AppHeader } from "@/components/layout/AppHeader";
 import {
@@ -12,6 +12,9 @@ import {
   LeagueLoadingScreen,
   LeaguePicker,
   WelcomeScreen,
+  clearSavedLeague,
+  readSavedLeague,
+  saveLeague,
   type League,
 } from "@/features/onboarding";
 import type { ScoringAudit } from "@/features/statistics";
@@ -34,6 +37,8 @@ export default function Home() {
   const [loadingStep, setLoadingStep] = useState(1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [rememberLeague, setRememberLeague] = useState(false);
+  const [hasSavedLeague, setHasSavedLeague] = useState(false);
   const { theme, chooseTheme } = useTheme();
 
   async function findLeagues(event: FormEvent) {
@@ -58,7 +63,11 @@ export default function Home() {
     }
   }
 
-  async function openLeague(league: League) {
+  async function loadLeague(
+    league: League,
+    lookupUsername: string,
+    persistOnDevice: boolean
+  ) {
     setSelectedLeague(league);
     setPreloadedStatistics(null);
     setStage("loading");
@@ -67,7 +76,7 @@ export default function Home() {
     setError("");
     try {
       const nextContext = await getJson<Context>(
-        `/api/v1/sleeper/users/${encodeURIComponent(activeUsername)}/leagues/${
+        `/api/v1/sleeper/users/${encodeURIComponent(lookupUsername)}/leagues/${
           league.league_id
         }`
       );
@@ -89,6 +98,13 @@ export default function Home() {
       );
       setLoadingStep(5);
       setStage("dashboard");
+      if (persistOnDevice) {
+        saveLeague(lookupUsername, league.league_id, Number(league.season));
+        setHasSavedLeague(true);
+      } else {
+        clearSavedLeague();
+        setHasSavedLeague(false);
+      }
     } catch (e) {
       setStage("leagues");
       setError(
@@ -98,6 +114,58 @@ export default function Home() {
       setLoading(false);
     }
   }
+
+  async function openLeague(league: League) {
+    await loadLeague(league, activeUsername, rememberLeague);
+  }
+
+  useEffect(() => {
+    const savedLeague = readSavedLeague();
+    if (!savedLeague) return;
+    const saved = savedLeague;
+
+    setUsername(saved.username);
+    setActiveUsername(saved.username);
+    setSeason(saved.season);
+    setRememberLeague(true);
+    setHasSavedLeague(true);
+    setLoading(true);
+
+    async function restoreLeague() {
+      try {
+        const savedLeagues = await getJson<League[]>(
+          `/api/v1/sleeper/users/${encodeURIComponent(
+            saved.username
+          )}/leagues?season=${saved.season}`
+        );
+        setLeagues(savedLeagues);
+        const league = savedLeagues.find(
+          (candidate) => candidate.league_id === saved.leagueId
+        );
+        if (!league) {
+          setStage("welcome");
+          setError(
+            "Your saved league is no longer available for that season. Choose a league to continue."
+          );
+          setLoading(false);
+          return;
+        }
+        await loadLeague(league, saved.username, true);
+      } catch (reason) {
+        setStage("welcome");
+        setError(
+          reason instanceof Error
+            ? `We couldn't restore your saved league: ${reason.message}`
+            : "We couldn't restore your saved league."
+        );
+        setLoading(false);
+      }
+    }
+
+    void restoreLeague();
+    // Restore is intentionally run once from the browser's saved preference.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function refresh() {
     if (context) await openLeague(context.league);
@@ -111,6 +179,15 @@ export default function Home() {
     setError("");
   }
 
+  function forgetSavedLeague() {
+    clearSavedLeague();
+    setHasSavedLeague(false);
+    setRememberLeague(false);
+    reset();
+    setUsername("");
+    setActiveUsername("");
+  }
+
   return (
     <div className="app-shell">
       <AppHeader
@@ -119,9 +196,11 @@ export default function Home() {
         selectedLeagueName={(context?.league ?? selectedLeague)?.name}
         showAccountContext={stage !== "welcome"}
         canSwitchLeague={leagues.length > 0}
+        hasSavedLeague={hasSavedLeague}
         onThemeChange={chooseTheme}
         onReset={reset}
         onSwitchLeague={() => setStage("leagues")}
+        onForgetSavedLeague={forgetSavedLeague}
       />
       <main className={`main ${stage === "welcome" ? "centered" : ""}`}>
         {stage === "welcome" && (
@@ -130,8 +209,10 @@ export default function Home() {
             season={season}
             loading={loading}
             error={error}
+            rememberLeague={rememberLeague}
             onUsernameChange={setUsername}
             onSeasonChange={setSeason}
+            onRememberLeagueChange={setRememberLeague}
             onSubmit={findLeagues}
           />
         )}

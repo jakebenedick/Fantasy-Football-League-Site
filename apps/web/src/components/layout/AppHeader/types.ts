@@ -6,7 +6,9 @@ export type AppHeaderProps = {
   selectedLeagueName?: string;
   showAccountContext: boolean;
   canSwitchLeague: boolean;
+  hasSavedLeague: boolean;
   onThemeChange: (theme: Theme) => void;
   onReset: () => void;
   onSwitchLeague: () => void;
+  onForgetSavedLeague: () => void;
 };

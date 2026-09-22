@@ -39,6 +39,10 @@ class SleeperMatchup(SleeperModel):
     roster_id: int
     matchup_id: int | None = None
     points: float = 0
+    players: list[str] = Field(default_factory=list)
+    starters: list[str] = Field(default_factory=list)
+    players_points: dict[str, float | None] = Field(default_factory=dict)
+    starters_points: list[float | None] = Field(default_factory=list)
 
 
 class SleeperLeagueMember(SleeperModel):

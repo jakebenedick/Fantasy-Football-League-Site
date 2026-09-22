@@ -1,6 +1,7 @@
 import httpx
 import pytest
 import app.integrations.sleeper.client as sleeper_client_module
+import app.services.scoring_audit as scoring_audit_module
 from app.main import app
 from app.integrations.sleeper.client import SleeperClient, SleeperNotFoundError, SleeperPayloadError
 from app.services.league_import import LeagueImportService
@@ -9,6 +10,7 @@ from app.services.history_repository import clear_history_cache
 from app.services.draft_results import build_pick_numbers, completed_pick_label, get_pick_numbers
 from app.integrations.sleeper.models import SleeperDraft, SleeperDraftPick
 from app.services.scoring_audit import (
+    LeagueScoringAuditService,
     aggregate_statistics,
     attach_value_outlooks,
     assign_player_ranks,
@@ -16,6 +18,59 @@ from app.services.scoring_audit import (
     calculate_breakdown,
 )
 from app.domain.models import PlayerScoringAudit
+
+
+@pytest.mark.asyncio
+async def test_player_history_includes_season_games_and_scoring_breakdown(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class FakeClient:
+        async def get_league(self, _league_id: str):
+            return type(
+                "League",
+                (),
+                {"scoring_settings": {"pass_yd": 0.04, "pass_td": 4}},
+            )()
+
+    async def fake_public_data(_season: int):
+        return {"player-1": ("gsis-1", "Example Player", "QB")}, []
+
+    async def fake_player_rows(season: int, _gsis_id: str):
+        if season != 2024:
+            return []
+        return [
+            {
+                "season_type": "REG",
+                "week": 1,
+                "game_id": "game-1",
+                "passing_yards": 250,
+                "passing_tds": 2,
+            },
+            {
+                "season_type": "REG",
+                "week": 2,
+                "game_id": "game-2",
+                "passing_yards": 300,
+                "passing_tds": 3,
+            },
+        ]
+
+    monkeypatch.setattr(scoring_audit_module, "_load_public_data", fake_public_data)
+    monkeypatch.setattr(scoring_audit_module, "_load_player_rows", fake_player_rows)
+
+    history = await LeagueScoringAuditService(FakeClient()).get_player_history(
+        "league-1", "player-1", start_season=2023, end_season=2024
+    )
+
+    season = next(point for point in history.points if point.week is None)
+    assert season.season == 2024
+    assert season.games == 2
+    assert season.fantasy_points == 42
+    assert {item.scoring_key: item.points for item in season.breakdown} == {
+        "pass_yd": 22,
+        "pass_td": 20,
+    }
+    assert all(point.games == 1 for point in history.points if point.week is not None)
 
 
 def test_scoring_breakdown_applies_league_multipliers_and_weekly_bonuses() -> None:

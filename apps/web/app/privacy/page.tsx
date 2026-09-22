@@ -23,14 +23,14 @@ export default function PrivacyPolicy() {
 
       <header className="privacy-hero">
         <span>Privacy &amp; data use</span>
-        <h1>Your league data stays public, read-only, and temporary.</h1>
+        <h1>Your league data stays public and read-only.</h1>
         <p>
           FourthDahn is a prototype that organizes information already
           available through Sleeper&apos;s public API. It does not ask for your
           Sleeper password, modify your league, or maintain a persistent
           database of Sleeper users, leagues, rosters, or transactions.
         </p>
-        <small>Effective August 16, 2026</small>
+        <small>Effective September 22, 2026</small>
       </header>
 
       <div className="privacy-summary">
@@ -204,9 +204,22 @@ export default function PrivacyPolicy() {
           </p>
           <p>
             Your light or dark appearance preference is stored locally in your
-            own browser using local storage. It does not contain Sleeper data
-            and is not transmitted as an account profile. You can remove it by
-            clearing this site&apos;s browser data.
+            own browser using local storage.
+          </p>
+          <p>
+            If you choose “Remember this league on this device,” FourthDahn
+            also stores your public Sleeper username, the selected league ID,
+            the selected season, and a storage-format version in that
+            browser&apos;s local storage. This limited record is used only to
+            restore your last league when you return. It does not contain your
+            Sleeper password, authentication credentials, league history,
+            rosters, transactions, player data, or analysis results.
+          </p>
+          <p>
+            You can remove this record at any time by choosing “Forget saved
+            league” in Settings or by clearing this site&apos;s browser data.
+            Browser-local preferences are not transmitted as an account
+            profile.
           </p>
         </section>
 
@@ -216,7 +229,8 @@ export default function PrivacyPolicy() {
             The prototype does not use advertising cookies, behavioral
             tracking, or targeted advertising, and it does not sell personal
             information. The application currently does not create user
-            accounts or authentication cookies.
+            accounts or authentication cookies. The optional saved-league
+            preference uses browser local storage rather than a cookie.
           </p>
         </section>
 

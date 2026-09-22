@@ -1043,7 +1043,32 @@ class LeagueScoringAuditService:
             async with semaphore:
                 return season, await _load_player_rows(season, mapped[0])
 
-        loaded = await asyncio.gather(*(load_season(season) for season in seasons))
+        if _nfl_stats_repository.configured:
+            try:
+                imported_seasons = await _nfl_stats_repository.imported_seasons(
+                    start_season, end_season
+                )
+                missing_seasons = [
+                    season for season in seasons if season not in imported_seasons
+                ]
+                if missing_seasons:
+                    await asyncio.gather(
+                        *(load_season(season) for season in missing_seasons)
+                    )
+                career_rows = await _nfl_stats_repository.player_career_rows(
+                    start_season, end_season, mapped[0]
+                )
+                loaded = [(season, career_rows.get(season, [])) for season in seasons]
+            except Exception as exc:
+                logger.warning(
+                    "PostgreSQL career-stat lookup failed; using season lookups",
+                    exc_info=exc,
+                )
+                loaded = await asyncio.gather(
+                    *(load_season(season) for season in seasons)
+                )
+        else:
+            loaded = await asyncio.gather(*(load_season(season) for season in seasons))
         points: list[PlayerTrendPoint] = []
         active_seasons: list[int] = []
         for season, rows in loaded:
@@ -1051,12 +1076,20 @@ class LeagueScoringAuditService:
             if not regular_rows:
                 continue
             active_seasons.append(season)
-            season_points, _ = calculate_breakdown(regular_rows, scoring)
+            season_points, season_breakdown = calculate_breakdown(regular_rows, scoring)
             points.append(
                 PlayerTrendPoint(
                     season=season,
                     fantasy_points=season_points,
+                    games=len(
+                        {
+                            str(row.get("game_id"))
+                            for row in regular_rows
+                            if row.get("game_id")
+                        }
+                    ),
                     statistics=aggregate_statistics(regular_rows),
+                    breakdown=season_breakdown,
                 )
             )
             rows_by_week: dict[int, list[dict[str, Any]]] = {}
@@ -1071,6 +1104,7 @@ class LeagueScoringAuditService:
                         season=season,
                         week=week,
                         fantasy_points=fantasy_points,
+                        games=1,
                         statistics=aggregate_statistics(weekly_rows),
                     )
                 )

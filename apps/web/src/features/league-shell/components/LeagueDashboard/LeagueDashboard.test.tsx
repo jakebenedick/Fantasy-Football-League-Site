@@ -44,5 +44,6 @@ describe("LeagueDashboard", () => {
 
     expect(screen.getByText("Dynasty League")).toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: "League views" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Matchups" })).toBeInTheDocument();
   });
 });

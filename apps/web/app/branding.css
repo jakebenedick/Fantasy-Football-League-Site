@@ -50,6 +50,39 @@
   overflow: hidden;
 }
 
+.connect-card .remember-device {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.connect-card .remember-device input {
+  width: 17px;
+  height: 17px;
+  margin: 2px 0 0;
+  padding: 0;
+  accent-color: var(--green);
+  flex: 0 0 auto;
+}
+
+.connect-card .remember-device span {
+  display: grid;
+  gap: 3px;
+}
+
+.connect-card .remember-device strong {
+  font-size: 12px;
+}
+
+.connect-card .remember-device small {
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.4;
+  text-align: left;
+}
+
 .connect-card::before {
   position: absolute;
   inset: 0 0 auto;

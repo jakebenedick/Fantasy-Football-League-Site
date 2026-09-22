@@ -5,7 +5,9 @@ export type WelcomeScreenProps = {
   season: number;
   loading: boolean;
   error: string;
+  rememberLeague: boolean;
   onUsernameChange: (value: string) => void;
   onSeasonChange: (value: number) => void;
+  onRememberLeagueChange: (value: boolean) => void;
   onSubmit: (event: FormEvent) => void;
 };

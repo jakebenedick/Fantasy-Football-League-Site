@@ -121,17 +121,15 @@ export function LeagueOverview({
     }) => {
       if (!team) return <div className={`hot-not-side ${temperature}`} />;
       const linkedRoster = rosterForTeam(team);
+      const temperatureLabel = temperature === "hot" ? "Highest" : "Lowest";
       return (
         <button
           type="button"
           className={`hot-not-side ${temperature}`}
           disabled={!linkedRoster}
           onClick={() => linkedRoster && onOpenRoster(linkedRoster.roster_id)}
-          aria-label={`View ${team.manager_name}'s roster`}
+          aria-label={`${temperatureLabel}: view ${team.manager_name}'s roster`}
         >
-          <span className="temperature-label">
-            {temperature === "hot" ? "🔥 Hot" : "❄️ Not"}
-          </span>
           <div className="hot-not-manager">
             {team.avatar_url ? (
               <img src={team.avatar_url} alt="" />

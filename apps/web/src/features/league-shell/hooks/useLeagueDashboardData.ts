@@ -4,7 +4,7 @@ import { getTeamHistory } from "@/features/rosters/services";
 import type { LeagueHistory } from "@/features/dashboard";
 import type { LeagueActivity, TeamHistory } from "@/features/transactions";
 
-export type LeagueDashboardView = "overview" | "teams" | "scoring";
+export type LeagueDashboardView = "overview" | "matchups" | "teams" | "scoring";
 
 type DashboardDataOptions = {
   leagueId: string;

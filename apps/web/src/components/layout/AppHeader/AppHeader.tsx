@@ -7,9 +7,11 @@ export function AppHeader({
   selectedLeagueName,
   showAccountContext,
   canSwitchLeague,
+  hasSavedLeague,
   onThemeChange,
   onReset,
   onSwitchLeague,
+  onForgetSavedLeague,
 }: AppHeaderProps) {
   return (
     <header className="topbar">
@@ -33,6 +35,13 @@ export function AppHeader({
                   {canSwitchLeague && <button type="button" onClick={onSwitchLeague}>Switch league</button>}
                   <button type="button" onClick={onReset}>Switch account</button>
                 </div>
+              </div>
+            )}
+            {hasSavedLeague && (
+              <div className="settings-context-actions">
+                <button type="button" onClick={onForgetSavedLeague}>
+                  Forget saved league
+                </button>
               </div>
             )}
             <div className="setting-row">

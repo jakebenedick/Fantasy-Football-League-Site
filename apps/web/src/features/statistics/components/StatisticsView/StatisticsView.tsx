@@ -43,6 +43,7 @@ export function StatisticsView({
   const [search, setSearch] = useState("");
   const [position, setPosition] = useState("ALL");
   const [rosterStatus, setRosterStatus] = useState<RosterStatus>("all");
+  const [minimumGames, setMinimumGames] = useState(1);
   const [statDisplay, setStatDisplay] =
     useState<StatisticsDisplay>("total");
   const [selectedMetricKeys, setSelectedMetricKeys] = useState<string[]>([]);
@@ -89,6 +90,7 @@ export function StatisticsView({
       search,
       position,
       rosterStatus,
+      minimumGames,
     });
     const direction = sort.direction === "asc" ? 1 : -1;
     const valueForDisplay = (value: number, games: number, key?: string) =>
@@ -123,12 +125,21 @@ export function StatisticsView({
       const right = sort.key === "manager" ? b.manager_name : b.player_name;
       return left.localeCompare(right) * direction;
     });
-  }, [audit, position, rosterStatus, search, sort, statDisplay]);
+  }, [audit, minimumGames, position, rosterStatus, search, sort, statDisplay]);
 
   useEffect(() => {
     setRowLimit(50);
     setExpanded(null);
-  }, [position, rosterStatus, search, season, sort, statDisplay, week]);
+  }, [minimumGames, position, rosterStatus, search, season, sort, statDisplay, week]);
+
+  const maximumGames = useMemo(
+    () => Math.max(1, ...(audit?.players.map((player) => player.games) ?? [1])),
+    [audit]
+  );
+
+  useEffect(() => {
+    setMinimumGames((current) => Math.min(current, maximumGames));
+  }, [maximumGames]);
 
   const visiblePlayers = useMemo(
     () => (rowLimit === "all" ? players : players.slice(0, rowLimit)),
@@ -281,11 +292,14 @@ export function StatisticsView({
             search={search}
             position={position}
             rosterStatus={rosterStatus}
+            minimumGames={minimumGames}
+            maximumGames={maximumGames}
             eligiblePositions={audit.eligible_positions}
             playerCount={players.length}
             onSearchChange={setSearch}
             onPositionChange={setPosition}
             onRosterStatusChange={setRosterStatus}
+            onMinimumGamesChange={setMinimumGames}
           />
           <MetricCustomizer
             availableMetrics={availableMetricColumns}
@@ -332,9 +346,9 @@ export function StatisticsView({
           />
           <p className="scoring-footnote">
             Ownership reflects today&apos;s Sleeper rosters; statistics reflect
-            the selected historical period. Player cards keep production and
-            league transaction history together without storing either source
-            persistently.
+            the selected historical period. Public NFL statistics are imported
+            into FourthDahn&apos;s database during league initialization so player
+            and season changes do not repeatedly download the same source data.
           </p>
         </>
       ) : null}

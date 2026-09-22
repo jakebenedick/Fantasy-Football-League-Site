@@ -8,6 +8,41 @@ import type { PlayerHistory } from "@/features/transactions";
 import { getJson } from "@/services";
 import { playerMatchesRosterSlot } from "../../utils";
 import type { PlayerGroupProps } from "./types";
+
+function buildSeasonAudit(
+  base: ScoringAudit,
+  history: PlayerTrendHistory,
+  playerId: string,
+  season: number
+): ScoringAudit | null {
+  const seasonPoint = history.points.find(
+    (point) => point.season === season && point.week === null
+  );
+  const basePlayer = base.players.find(
+    (player) => player.sleeper_player_id === playerId
+  );
+  if (!seasonPoint || !basePlayer) return null;
+
+  const player = {
+    ...basePlayer,
+    fantasy_points: seasonPoint.fantasy_points,
+    games: seasonPoint.games,
+    statistics: seasonPoint.statistics,
+    breakdown: seasonPoint.breakdown,
+    overall_rank: base.season === season ? basePlayer.overall_rank : null,
+    position_rank: base.season === season ? basePlayer.position_rank : null,
+  };
+  return {
+    ...base,
+    season,
+    week: null,
+    total_players: 1,
+    matched_players: player.matched ? 1 : 0,
+    players_with_stats: player.games ? 1 : 0,
+    players: [player],
+  };
+}
+
 export function PlayerGroup({
   title,
   group,
@@ -61,7 +96,11 @@ export function PlayerGroup({
     setSelectedStatisticsSeason(defaultStatisticsSeason);
     setStatisticsError("");
     setDetailTab("statistics");
-    getPlayerTrendHistory(leagueId, id, defaultStatisticsSeason)
+    const trendRequest = getPlayerTrendHistory(
+      leagueId,
+      id,
+      defaultStatisticsSeason
+    )
       .then((trendHistory) => {
         setTrendHistoryByPlayer((current) => ({ ...current, [id]: trendHistory }));
         const activeSeasons = Array.from(
@@ -71,12 +110,26 @@ export function PlayerGroup({
               .map((point) => point.season)
           )
         ).sort((left, right) => right - left);
-        if (
-          activeSeasons.length &&
-          !activeSeasons.includes(defaultStatisticsSeason)
-        ) {
-          void selectStatisticsSeason(activeSeasons[0]);
+        if (initializedStatistics && activeSeasons.length) {
+          const careerAudits = Object.fromEntries(
+            activeSeasons.flatMap((season) => {
+              const audit = buildSeasonAudit(
+                initializedStatistics,
+                trendHistory,
+                id,
+                season
+              );
+              return audit ? [[season, audit]] : [];
+            })
+          );
+          const selectedSeason = activeSeasons.includes(defaultStatisticsSeason)
+            ? defaultStatisticsSeason
+            : activeSeasons[0];
+          setStatisticsBySeason(careerAudits);
+          setSelectedStatisticsSeason(selectedSeason);
+          setStatistics(careerAudits[selectedSeason] ?? initializedStatistics);
         }
+        return { trendHistory, activeSeasons };
       })
       .catch(() => undefined);
     const historyRequest = getJson<PlayerHistory>(
@@ -93,9 +146,30 @@ export function PlayerGroup({
           `/api/v1/sleeper/leagues/${leagueId}/statistics?season=${defaultStatisticsSeason}`
         );
         setStatistics(leagueStatistics);
-        setStatisticsBySeason({
-          [defaultStatisticsSeason]: leagueStatistics,
-        });
+        setStatisticsBySeason({ [defaultStatisticsSeason]: leagueStatistics });
+
+        const trendResult = await trendRequest;
+        if (trendResult?.activeSeasons.length) {
+          const careerAudits = Object.fromEntries(
+            trendResult.activeSeasons.flatMap((season) => {
+              const audit = buildSeasonAudit(
+                leagueStatistics,
+                trendResult.trendHistory,
+                id,
+                season
+              );
+              return audit ? [[season, audit]] : [];
+            })
+          );
+          const selectedSeason = trendResult.activeSeasons.includes(
+            defaultStatisticsSeason
+          )
+            ? defaultStatisticsSeason
+            : trendResult.activeSeasons[0];
+          setStatisticsBySeason(careerAudits);
+          setSelectedStatisticsSeason(selectedSeason);
+          setStatistics(careerAudits[selectedSeason] ?? leagueStatistics);
+        }
       } catch (reason) {
         setStatisticsError(
           reason instanceof Error ? reason.message : "Unable to load player statistics."
@@ -115,24 +189,20 @@ export function PlayerGroup({
       setStatistics(cachedStatistics);
       return;
     }
-    setStatisticsLoading(true);
-    try {
-      const leagueStatistics = await getJson<ScoringAudit>(
-        `/api/v1/sleeper/leagues/${leagueId}/statistics?season=${season}`
-      );
-      setStatistics(leagueStatistics);
-      setStatisticsBySeason((current) => ({
-        ...current,
-        [season]: leagueStatistics,
-      }));
-    } catch (reason) {
-      setSelectedStatisticsSeason(statistics?.season ?? defaultStatisticsSeason);
-      setStatisticsError(
-        reason instanceof Error ? reason.message : "Unable to load that season."
-      );
-    } finally {
-      setStatisticsLoading(false);
+    const trendHistory = selectedId
+      ? trendHistoryByPlayer[selectedId]
+      : undefined;
+    const seasonAudit =
+      statistics && selectedId && trendHistory
+        ? buildSeasonAudit(statistics, trendHistory, selectedId, season)
+        : null;
+    if (seasonAudit) {
+      setStatistics(seasonAudit);
+      setStatisticsBySeason((current) => ({ ...current, [season]: seasonAudit }));
+      return;
     }
+    setSelectedStatisticsSeason(statistics?.season ?? defaultStatisticsSeason);
+    setStatisticsError("That season is still loading. Please try again.");
   }
   return (
     <div className="player-group">

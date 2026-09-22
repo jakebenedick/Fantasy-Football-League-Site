@@ -96,6 +96,26 @@ class NflStatsRepository:
             )
             return cursor.fetchone() is not None
 
+    async def imported_seasons(self, start_season: int, end_season: int) -> set[int]:
+        if not self.configured:
+            return set()
+        await self.ensure_schema()
+        return await asyncio.to_thread(
+            self._imported_seasons_sync, start_season, end_season
+        )
+
+    def _imported_seasons_sync(self, start_season: int, end_season: int) -> set[int]:
+        with self._connect() as connection, connection.cursor() as cursor:
+            cursor.execute(
+                """
+                SELECT season
+                FROM nfl_stats_season_imports
+                WHERE season BETWEEN %s AND %s
+                """,
+                (start_season, end_season),
+            )
+            return {int(row[0]) for row in cursor.fetchall()}
+
     async def player_rows(self, season: int, player_id: str) -> list[dict[str, Any]]:
         if not self.configured:
             return []
@@ -114,6 +134,34 @@ class NflStatsRepository:
                 (season, player_id),
             )
             return [dict(row[0]) for row in cursor.fetchall()]
+
+    async def player_career_rows(
+        self, start_season: int, end_season: int, player_id: str
+    ) -> dict[int, list[dict[str, Any]]]:
+        if not self.configured:
+            return {}
+        await self.ensure_schema()
+        return await asyncio.to_thread(
+            self._player_career_rows_sync, start_season, end_season, player_id
+        )
+
+    def _player_career_rows_sync(
+        self, start_season: int, end_season: int, player_id: str
+    ) -> dict[int, list[dict[str, Any]]]:
+        with self._connect() as connection, connection.cursor() as cursor:
+            cursor.execute(
+                """
+                SELECT season, statistics
+                FROM nfl_player_weekly_stats
+                WHERE season BETWEEN %s AND %s AND player_id = %s
+                ORDER BY season, week, game_id
+                """,
+                (start_season, end_season, player_id),
+            )
+            rows_by_season: dict[int, list[dict[str, Any]]] = {}
+            for season, statistics in cursor.fetchall():
+                rows_by_season.setdefault(int(season), []).append(dict(statistics))
+            return rows_by_season
 
     async def replace_season(
         self,

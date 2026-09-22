@@ -6,11 +6,14 @@ export function StatisticsFilters({
   search,
   position,
   rosterStatus,
+  minimumGames,
+  maximumGames,
   eligiblePositions,
   playerCount,
   onSearchChange,
   onPositionChange,
   onRosterStatusChange,
+  onMinimumGamesChange,
 }: StatisticsFiltersProps) {
   return (
     <div className="leader-toolbar">
@@ -53,6 +56,20 @@ export function StatisticsFilters({
           )
         )}
       </div>
+      <label className="minimum-games-filter">
+        <span>
+          Minimum games <strong>{minimumGames}</strong>
+        </span>
+        <input
+          type="range"
+          min="0"
+          max={maximumGames}
+          step="1"
+          value={Math.min(minimumGames, maximumGames)}
+          onChange={(event) => onMinimumGamesChange(Number(event.target.value))}
+          aria-label="Minimum games played"
+        />
+      </label>
       <span className="leader-count">{playerCount} players</span>
     </div>
   );

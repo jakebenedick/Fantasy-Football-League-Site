@@ -40,5 +40,7 @@ describe("LeagueOverview", () => {
     expect(screen.getByText("Activity leaderboard")).toBeInTheDocument();
     expect(screen.getByText("Live standings")).toBeInTheDocument();
     expect(screen.getByText("Fourth Down 🏆")).toBeInTheDocument();
+    expect(screen.queryByText("Hot")).not.toBeInTheDocument();
+    expect(screen.queryByText("Not")).not.toBeInTheDocument();
   });
 });

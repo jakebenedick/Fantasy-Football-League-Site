@@ -7,6 +7,7 @@ from app.domain.models import (
     LeagueContext,
     LeagueActivity,
     LeagueHistory,
+    LeagueMatchupWeek,
     LeagueScoringAudit,
     LeagueSummary,
     PickHistory,
@@ -28,6 +29,7 @@ from app.services.pick_history import PickHistoryService
 from app.services.league_history import LeagueHistoryService
 from app.services.player_history import PlayerHistoryService
 from app.services.league_activity import LeagueActivityService
+from app.services.matchup_history import MatchupHistoryService
 from app.services.scoring_audit import LeagueScoringAuditService, NflverseUnavailableError
 
 router = APIRouter(prefix="/api/v1/sleeper", tags=["sleeper"])
@@ -136,6 +138,21 @@ async def get_league_history(league_id: str, client: Client) -> LeagueHistory:
 async def get_league_activity(league_id: str, client: Client) -> LeagueActivity:
     try:
         return await LeagueActivityService(client).get_activity(league_id)
+    except (SleeperNotFoundError, SleeperPayloadError, SleeperUnavailableError) as exc:
+        raise error(exc) from exc
+
+
+@router.get("/leagues/{league_id}/matchups", response_model=LeagueMatchupWeek)
+async def get_matchups_history(
+    league_id: str,
+    client: Client,
+    season: Annotated[str | None, Query(pattern=r"^\d{4}$")] = None,
+    week: Annotated[int | None, Query(ge=1, le=18)] = None,
+) -> LeagueMatchupWeek:
+    try:
+        return await MatchupHistoryService(client).get_week(
+            league_id, season=season, week=week
+        )
     except (SleeperNotFoundError, SleeperPayloadError, SleeperUnavailableError) as exc:
         raise error(exc) from exc
 

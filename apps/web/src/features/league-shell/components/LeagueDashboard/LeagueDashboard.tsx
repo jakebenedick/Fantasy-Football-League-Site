@@ -12,6 +12,7 @@ import {
   PlayerGroup,
 } from "@/features/rosters";
 import { StatisticsView } from "@/features/statistics";
+import { MatchupsView } from "@/features/matchups";
 import { useLeagueDashboardData, type LeagueDashboardView } from "../../hooks";
 import type { LeagueDashboardProps } from "./types";
 
@@ -154,6 +155,12 @@ export function LeagueDashboard({
           League dashboard
         </button>
         <button
+          className={view === "matchups" ? "active" : ""}
+          onClick={() => setView("matchups")}
+        >
+          Matchups
+        </button>
+        <button
           className={view === "teams" ? "active" : ""}
           onClick={() => setView("teams")}
         >
@@ -185,6 +192,11 @@ export function LeagueDashboard({
             />
           </section>
         </>
+      ) : view === "matchups" ? (
+        <MatchupsView
+          leagueId={context.league.league_id}
+          selectedOwnerId={context.selected_user.user_id}
+        />
       ) : view === "scoring" ? (
         <StatisticsView
           league={context.league}

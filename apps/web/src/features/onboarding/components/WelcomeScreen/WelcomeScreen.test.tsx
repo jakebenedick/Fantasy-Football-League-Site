@@ -15,8 +15,10 @@ describe("WelcomeScreen", () => {
         season={2026}
         loading={false}
         error=""
+        rememberLeague={false}
         onUsernameChange={onUsernameChange}
         onSeasonChange={vi.fn()}
+        onRememberLeagueChange={vi.fn()}
         onSubmit={onSubmit}
       />
     );
@@ -42,8 +44,10 @@ describe("WelcomeScreen", () => {
         season={2026}
         loading={false}
         error="No user found"
+        rememberLeague={false}
         onUsernameChange={vi.fn()}
         onSeasonChange={vi.fn()}
+        onRememberLeagueChange={vi.fn()}
         onSubmit={vi.fn()}
       />
     );
