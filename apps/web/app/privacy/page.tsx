@@ -27,8 +27,9 @@ export default function PrivacyPolicy() {
         <p>
           FourthDahn is a prototype that organizes information already
           available through Sleeper&apos;s public API. It does not ask for your
-          Sleeper password, modify your league, or maintain a persistent
-          database of Sleeper users, leagues, rosters, or transactions.
+          Sleeper password or modify your league. For leagues enrolled in the
+          co-manager pilot, it may retain a bounded history of public league
+          activity as described below.
         </p>
         <small>Effective September 22, 2026</small>
       </header>
@@ -44,8 +45,8 @@ export default function PrivacyPolicy() {
         <article>
           <b aria-hidden="true">✓</b>
           <div>
-            <strong>No persistent league database</strong>
-            <span>Public league data is processed on demand.</span>
+            <strong>Bounded league history</strong>
+            <span>Pilot data is league-specific, limited, and removable.</span>
           </div>
         </article>
         <article>
@@ -107,12 +108,13 @@ export default function PrivacyPolicy() {
             move players on your behalf.
           </p>
           <p>
-            FourthDahn also uses, and plans to expand its use of, artificial
-            intelligence and machine-learning models to process public league
-            information together with NFL statistical data. These systems may
-            identify patterns and produce roster-decision support, player and
-            team comparisons, trade insights or grades, draft analysis,
-            projections, explanations, and other fantasy-football guidance.
+            FourthDahn plans to use deterministic analysis and may later use
+            artificial-intelligence or machine-learning models to process
+            public league information together with NFL statistical data.
+            These systems may identify patterns and produce roster-decision
+            support, player and team comparisons, trade insights, draft
+            analysis, projections, explanations, and other fantasy-football
+            guidance.
           </p>
           <p>
             When an AI-assisted feature is used, the information needed for the
@@ -160,8 +162,9 @@ export default function PrivacyPolicy() {
               <span role="cell">
                 Rosters, transactions, drafts, scores, standings, and league
                 settings are processed to display league features and generate
-                requested statistical or AI-assisted insights. FourthDahn
-                does not maintain a persistent league database.
+                requested statistical or AI-assisted insights. For enrolled
+                co-manager pilot leagues, normalized public activity may be
+                retained for the current season and two previous seasons.
               </span>
             </div>
             <div className="privacy-data-row" role="row">
@@ -195,12 +198,23 @@ export default function PrivacyPolicy() {
         <section>
           <h2>5. Storage and retention</h2>
           <p>
-            FourthDahn does not maintain a persistent application database
-            containing Sleeper usernames, league data, roster data, or
-            transaction history. Public API responses may be held temporarily
-            in server memory to improve performance and reduce repeated calls
-            to Sleeper. These temporary caches expire and are cleared when the
-            application process restarts.
+            Most public Sleeper views are loaded on demand and may be cached
+            temporarily to improve performance. For leagues explicitly
+            enrolled in the co-manager pilot, FourthDahn may retain normalized
+            league identifiers, season settings, roster ownership observations,
+            transactions, trades, draft selections, asset movements, coverage,
+            revisions, and supporting evidence for the current season and two
+            previous seasons. This enables reproducible league-specific history
+            and manager decision support.
+          </p>
+          <p>
+            Allowlisted raw provider observations may be retained for up to 30
+            days for reconciliation and troubleshooting. Superseded analytical
+            results may be retained for up to 30 days, and diagnostic logs for
+            up to 14 days. Active pilot evidence is retained while that league
+            remains enrolled. Removing an enrolled league also removes derived
+            manager features and explanations that depend on its retained
+            evidence, subject to documented backup-removal procedures.
           </p>
           <p>
             Your light or dark appearance preference is stored locally in your
@@ -295,10 +309,12 @@ export default function PrivacyPolicy() {
           <h2>11. Your choices</h2>
           <p>
             You can stop using the application at any time. Because the
-            prototype does not maintain persistent Sleeper profiles, there is
-            no stored league account to delete from FourthDahn. You can
-            clear the local appearance preference through your browser&apos;s site
-            data controls.
+            application does not create Sleeper accounts, clearing browser data
+            removes only local preferences. Participants in an enrolled
+            co-manager pilot league may contact the prototype owner or league
+            administrator who provided access to request correction or removal
+            of retained pilot league data. FourthDahn may preserve the minimum
+            audit information needed to complete and verify that request.
           </p>
         </section>
 

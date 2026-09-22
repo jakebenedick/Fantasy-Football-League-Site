@@ -3,6 +3,7 @@ import { getLeagueActivity, getLeagueHistory } from "@/features/dashboard/servic
 import { getTeamHistory } from "@/features/rosters/services";
 import type { LeagueHistory } from "@/features/dashboard";
 import type { LeagueActivity, TeamHistory } from "@/features/transactions";
+import { getTradeProfile, importCoManagerHistory, type TradeProfile } from "@/features/co-manager";
 
 export type LeagueDashboardView = "overview" | "matchups" | "teams" | "scoring";
 
@@ -12,6 +13,7 @@ type DashboardDataOptions = {
   rosterOwnerId?: string | null;
   isMyTeam: boolean;
   view: LeagueDashboardView;
+  coManagerEnabled: boolean;
 };
 
 export function useLeagueDashboardData({
@@ -20,6 +22,7 @@ export function useLeagueDashboardData({
   rosterOwnerId,
   isMyTeam,
   view,
+  coManagerEnabled,
 }: DashboardDataOptions) {
   const [activity, setActivity] = useState<LeagueActivity | null>(null);
   const [activityLoading, setActivityLoading] = useState(false);
@@ -27,6 +30,10 @@ export function useLeagueDashboardData({
   const [leagueHistoryLoading, setLeagueHistoryLoading] = useState(false);
   const [teamHistory, setTeamHistory] = useState<TeamHistory | null>(null);
   const [teamHistoryLoading, setTeamHistoryLoading] = useState(false);
+  const [tradeProfile, setTradeProfile] = useState<TradeProfile | null>(null);
+  const [tradeProfileLoading, setTradeProfileLoading] = useState(false);
+  const [tradeProfileError, setTradeProfileError] = useState("");
+  const [tradeProfileRefresh, setTradeProfileRefresh] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -64,6 +71,27 @@ export function useLeagueDashboardData({
       .finally(() => active && setTeamHistoryLoading(false));
     return () => { active = false; };
   }, [isMyTeam, leagueId, rosterOwnerId, selectedUserId]);
+
+  useEffect(() => {
+    if (view !== "teams" || !rosterOwnerId || !coManagerEnabled) {
+      setTradeProfile(null);
+      setTradeProfileError("");
+      return;
+    }
+    let active = true;
+    setTradeProfileLoading(true);
+    setTradeProfileError("");
+    importCoManagerHistory(leagueId, tradeProfileRefresh > 0)
+      .then(() => getTradeProfile(leagueId, rosterOwnerId))
+      .then((value) => active && setTradeProfile(value))
+      .catch((error: Error) => {
+        if (!active) return;
+        setTradeProfile(null);
+        setTradeProfileError(error.message);
+      })
+      .finally(() => active && setTradeProfileLoading(false));
+    return () => { active = false; };
+  }, [coManagerEnabled, leagueId, rosterOwnerId, tradeProfileRefresh, view]);
 
   const reigningChampion = useMemo(
     () => leagueHistory?.seasons
@@ -105,5 +133,9 @@ export function useLeagueDashboardData({
     teamHistoryLoading,
     reigningChampion,
     championActivity,
+    tradeProfile,
+    tradeProfileLoading,
+    tradeProfileError,
+    refreshTradeProfile: () => setTradeProfileRefresh((value) => value + 1),
   };
 }

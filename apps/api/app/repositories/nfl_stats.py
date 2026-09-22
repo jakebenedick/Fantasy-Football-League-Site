@@ -6,6 +6,8 @@ from typing import Any
 import psycopg
 from psycopg.types.json import Jsonb
 
+from app.database import migrate_database
+
 
 class NflStatsRepository:
     """PostgreSQL storage for public nflverse weekly player statistics only."""
@@ -44,43 +46,9 @@ class NflStatsRepository:
         return value
 
     def _ensure_schema_sync(self) -> None:
-        with self._connect() as connection, connection.cursor() as cursor:
-            cursor.execute(
-                """
-                CREATE TABLE IF NOT EXISTS nfl_stats_season_imports (
-                    season INTEGER PRIMARY KEY,
-                    row_count INTEGER NOT NULL,
-                    source_url TEXT NOT NULL,
-                    imported_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-                )
-                """
-            )
-            cursor.execute(
-                """
-                CREATE TABLE IF NOT EXISTS nfl_player_weekly_stats (
-                    id BIGSERIAL PRIMARY KEY,
-                    season INTEGER NOT NULL,
-                    week INTEGER NOT NULL,
-                    season_type TEXT NOT NULL,
-                    player_id TEXT NOT NULL,
-                    game_id TEXT NOT NULL DEFAULT '',
-                    position TEXT,
-                    statistics JSONB NOT NULL
-                )
-                """
-            )
-            cursor.execute(
-                """
-                CREATE INDEX IF NOT EXISTS nfl_player_weekly_stats_lookup_idx
-                ON nfl_player_weekly_stats (player_id, season, week)
-                """
-            )
-            cursor.execute(
-                """
-                CREATE INDEX IF NOT EXISTS nfl_player_weekly_stats_season_idx
-                ON nfl_player_weekly_stats (season)
-                """
-            )
+        if not self._database_url:
+            return
+        migrate_database(self._database_url)
 
     async def season_is_imported(self, season: int) -> bool:
         if not self.configured:

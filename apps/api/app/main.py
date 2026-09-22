@@ -1,20 +1,36 @@
+import asyncio
 import os
+from contextlib import asynccontextmanager
 from pathlib import Path
+from collections.abc import AsyncIterator
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from app.api.co_manager_routes import router as co_manager_router
 from app.api.routes import router
+from app.core.config import get_settings
+from app.database import migrate_database
 
-app = FastAPI(title="FourthDahn API", version="0.1.0")
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    database_url = get_settings().database_url
+    if database_url:
+        await asyncio.to_thread(migrate_database, database_url)
+    yield
+
+
+app = FastAPI(title="FourthDahn API", version="0.1.0", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:3000"],
     allow_origin_regex=r"^http://(localhost|127\.0\.0\.1)(:\d+)?$",
-    allow_methods=["GET"],
+    allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
 app.include_router(router)
+app.include_router(co_manager_router)
 
 
 @app.get("/health")

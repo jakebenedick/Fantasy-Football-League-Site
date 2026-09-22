@@ -13,6 +13,7 @@ import {
 } from "@/features/rosters";
 import { StatisticsView } from "@/features/statistics";
 import { MatchupsView } from "@/features/matchups";
+import { TradeProfilePanel } from "@/features/co-manager";
 import { useLeagueDashboardData, type LeagueDashboardView } from "../../hooks";
 import type { LeagueDashboardProps } from "./types";
 
@@ -29,6 +30,7 @@ export function LeagueDashboard({
   );
   const [rosterSlotFilter, setRosterSlotFilter] = useState<string | null>(null);
   const [view, setView] = useState<LeagueDashboardView>("overview");
+  const [coManagerOpen, setCoManagerOpen] = useState(false);
   const roster =
     context.rosters.find((item) => item.roster_id === selectedRosterId) ??
     context.selected_roster;
@@ -42,12 +44,17 @@ export function LeagueDashboard({
     teamHistoryLoading: historyLoading,
     reigningChampion,
     championActivity,
+    tradeProfile,
+    tradeProfileLoading,
+    tradeProfileError,
+    refreshTradeProfile,
   } = useLeagueDashboardData({
     leagueId: context.league.league_id,
     selectedUserId: context.selected_user.user_id,
     rosterOwnerId: roster?.owner_id,
     isMyTeam,
     view,
+    coManagerEnabled: coManagerOpen,
   });
   const starters = new Set(roster?.starters ?? []);
   const taxi = new Set(roster?.taxi ?? []);
@@ -63,7 +70,19 @@ export function LeagueDashboard({
     }),
     [roster]
   );
-  useEffect(() => setRosterSlotFilter(null), [selectedRosterId]);
+  useEffect(() => {
+    setRosterSlotFilter(null);
+    setCoManagerOpen(false);
+  }, [selectedRosterId]);
+  useEffect(() => {
+    if (!coManagerOpen) return;
+    window.requestAnimationFrame(() => {
+      document.getElementById("co-manager-profile")?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    });
+  }, [coManagerOpen]);
   return (
     <section className="content dashboard">
       <div className="dashboard-head">
@@ -294,6 +313,17 @@ export function LeagueDashboard({
               })}
             </div>
           </section>
+          {coManagerOpen && (
+            <TradeProfilePanel
+              profile={tradeProfile}
+              loading={tradeProfileLoading}
+              error={tradeProfileError}
+              catalog={context.players}
+              rosters={context.rosters}
+              onRefresh={refreshTradeProfile}
+              onClose={() => setCoManagerOpen(false)}
+            />
+          )}
           <div className="dashboard-grid">
             <section
               className={`panel lineup ${
@@ -369,20 +399,22 @@ export function LeagueDashboard({
             </section>
             <aside className="side-stack">
               {isMyTeam && (
-                <section className="panel recommendation">
-                  <span className="eyebrow">In development</span>
-                  <h2>The Read</h2>
-                  <div className="coming-icon">
-                    <Icon name="ball" />
-                  </div>
-                  <h3>A co-manager that knows your league</h3>
+                <section className="panel opponent-card co-manager-entry-card">
+                  <span className="eyebrow">Your co-manager</span>
+                  <h2>Your manager profile</h2>
                   <p>
-                    FourthDahn is being built to combine your league context
-                    with projections and explainable decision support.
+                    Review your own trade tendencies, draft-capital flow, and
+                    transaction evidence across the league&apos;s history.
                   </p>
-                  <span className="soon">Coming soon</span>
+                  <button
+                    type="button"
+                    className="co-manager-launch"
+                    onClick={() => setCoManagerOpen(true)}
+                  >
+                    Open co-manager profile →
+                  </button>
                 </section>
-              )}{" "}
+              )}
               {!isMyTeam && (
                 <section className="panel opponent-card">
                   <span className="eyebrow">Team overview</span>
@@ -404,6 +436,13 @@ export function LeagueDashboard({
                     Browse this manager&apos;s starters, bench, history, and
                     draft capital.
                   </p>
+                  <button
+                    type="button"
+                    className="co-manager-launch"
+                    onClick={() => setCoManagerOpen(true)}
+                  >
+                    Open co-manager profile →
+                  </button>
                 </section>
               )}
               <section className="panel settings">

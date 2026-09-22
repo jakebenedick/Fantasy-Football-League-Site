@@ -1,1 +1,1 @@
-export { getJson } from "./apiClient";
+export { getJson, postJson } from "./apiClient";

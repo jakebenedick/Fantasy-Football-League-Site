@@ -1,4 +1,4 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class SleeperModel(BaseModel):
@@ -60,6 +60,12 @@ class SleeperTradedPick(SleeperModel):
     owner_id: int
 
 
+class SleeperFaabTransfer(SleeperModel):
+    sender: int
+    receiver: int
+    amount: int
+
+
 class SleeperTransaction(SleeperModel):
     type: str
     transaction_id: str
@@ -68,8 +74,19 @@ class SleeperTransaction(SleeperModel):
     adds: dict[str, int] | None = None
     drops: dict[str, int] | None = None
     draft_picks: list[SleeperTradedPick] = Field(default_factory=list)
+    waiver_budget: list[SleeperFaabTransfer] = Field(default_factory=list)
+    consenter_ids: list[int] = Field(default_factory=list)
     created: int
+    status_updated: int | None = None
     leg: int | None = None
+
+    @field_validator(
+        "roster_ids", "draft_picks", "waiver_budget", "consenter_ids", mode="before"
+    )
+    @classmethod
+    def normalize_nullable_lists(cls, value: object) -> object:
+        # Sleeper returns null instead of [] on some older transaction records.
+        return [] if value is None else value
 
 
 class SleeperDraft(SleeperModel):

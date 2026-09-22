@@ -346,3 +346,59 @@ class LeagueContext(BaseModel):
     rosters: list[FantasyRoster]
     players: dict[str, Player] = Field(default_factory=dict)
     source: SourceMetadata
+
+
+class CoManagerImportSummary(BaseModel):
+    league_id: str
+    seasons_imported: list[int] = Field(default_factory=list)
+    completed_trades: int = 0
+    new_event_revisions: int = 0
+    ownership_observations: int = 0
+    imported_at: datetime
+
+
+class CoManagerPickFlow(BaseModel):
+    season: int
+    round: int
+    received: int = 0
+    sent: int = 0
+
+
+class CoManagerCounterparty(BaseModel):
+    owner_id: str
+    trades: int
+
+
+class CoManagerTradeEvidence(BaseModel):
+    event_id: str
+    transaction_id: str
+    season: int
+    occurred_at: datetime | None = None
+    attribution_status: str
+    player_ids_received: list[str] = Field(default_factory=list)
+    player_ids_sent: list[str] = Field(default_factory=list)
+    picks_received: list[str] = Field(default_factory=list)
+    picks_sent: list[str] = Field(default_factory=list)
+    faab_received: float = 0
+    faab_sent: float = 0
+    counterpart_owner_ids: list[str] = Field(default_factory=list)
+
+
+class CoManagerTradeProfile(BaseModel):
+    status: str
+    league_id: str
+    owner_id: str
+    seasons: list[int] = Field(default_factory=list)
+    trade_count: int = 0
+    players_received: int = 0
+    players_sent: int = 0
+    picks_received: int = 0
+    picks_sent: int = 0
+    faab_received: float = 0
+    faab_sent: float = 0
+    pick_flow: list[CoManagerPickFlow] = Field(default_factory=list)
+    counterparties: list[CoManagerCounterparty] = Field(default_factory=list)
+    evidence: list[CoManagerTradeEvidence] = Field(default_factory=list)
+    coverage_state: str = "unknown"
+    attribution_notice: str
+    refreshed_at: datetime | None = None
