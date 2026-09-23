@@ -1,4 +1,5 @@
 from datetime import datetime
+
 from pydantic import BaseModel, Field
 
 
@@ -352,6 +353,7 @@ class CoManagerImportSummary(BaseModel):
     league_id: str
     seasons_imported: list[int] = Field(default_factory=list)
     completed_trades: int = 0
+    completed_transactions: int = 0
     new_event_revisions: int = 0
     ownership_observations: int = 0
     imported_at: datetime
@@ -384,6 +386,76 @@ class CoManagerTradeEvidence(BaseModel):
     counterpart_owner_ids: list[str] = Field(default_factory=list)
 
 
+class CoManagerTradePlayerOutcome(BaseModel):
+    player_id: str
+    player_name: str | None = None
+    position: str | None = None
+    direction: str
+    starts: int = 0
+    lineup_points: float = 0
+    lineup_par: float = 0
+
+
+class CoManagerTradeOutcome(BaseModel):
+    event_id: str
+    season: int
+    week: int
+    occurred_at: datetime | None = None
+    counterpart_owner_ids: list[str] = Field(default_factory=list)
+    player_outcomes: list[CoManagerTradePlayerOutcome] = Field(default_factory=list)
+    picks_received: list[str] = Field(default_factory=list)
+    picks_sent: list[str] = Field(default_factory=list)
+    faab_received: float = 0
+    faab_sent: float = 0
+    received_starts: int = 0
+    sent_starts: int = 0
+    received_lineup_points: float = 0
+    sent_lineup_points: float = 0
+    received_lineup_par: float = 0
+    sent_lineup_par: float = 0
+    net_lineup_points: float = 0
+    net_lineup_par: float = 0
+
+
+class CoManagerTransactionEvidence(BaseModel):
+    event_id: str
+    transaction_id: str
+    event_type: str
+    season: int
+    occurred_at: datetime | None = None
+    attribution_status: str
+    player_ids_added: list[str] = Field(default_factory=list)
+    player_ids_dropped: list[str] = Field(default_factory=list)
+    faab_spent: float = 0
+
+
+class CoManagerAcquisitionOutcome(BaseModel):
+    event_id: str
+    player_id: str
+    player_name: str | None = None
+    position: str | None = None
+    event_type: str
+    season: int
+    acquired_week: int
+    faab_spent: float = 0
+    weeks_rostered: int = 0
+    starts: int = 0
+    start_rate: float = 0
+    started_points: float = 0
+    rostered_points: float = 0
+    bench_points: float = 0
+    started_points_four_weeks: float = 0
+    started_points_eight_weeks: float = 0
+    points_four_weeks: float = 0
+    points_eight_weeks: float = 0
+    points_rest_of_season: float = 0
+    lineup_par: float = 0
+    lineup_par_four_weeks: float = 0
+    lineup_par_eight_weeks: float = 0
+    average_replacement_points: float = 0
+    started_points_per_faab: float | None = None
+
+
 class CoManagerTradeProfile(BaseModel):
     status: str
     league_id: str
@@ -399,6 +471,15 @@ class CoManagerTradeProfile(BaseModel):
     pick_flow: list[CoManagerPickFlow] = Field(default_factory=list)
     counterparties: list[CoManagerCounterparty] = Field(default_factory=list)
     evidence: list[CoManagerTradeEvidence] = Field(default_factory=list)
+    trade_outcomes: list[CoManagerTradeOutcome] = Field(default_factory=list)
+    transaction_count: int = 0
+    waiver_claims: int = 0
+    free_agent_moves: int = 0
+    players_added: int = 0
+    players_dropped: int = 0
+    faab_spent: float = 0
+    transaction_evidence: list[CoManagerTransactionEvidence] = Field(default_factory=list)
+    acquisition_outcomes: list[CoManagerAcquisitionOutcome] = Field(default_factory=list)
     coverage_state: str = "unknown"
     attribution_notice: str
     refreshed_at: datetime | None = None

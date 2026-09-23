@@ -6,7 +6,14 @@ from app.integrations.sleeper.models import SleeperTransaction
 def test_migrations_are_ordered_and_include_phase_zero_foundation() -> None:
     migrations = discover_migrations()
 
-    assert [migration.version for migration in migrations] == ["0001", "0002", "0003"]
+    assert [migration.version for migration in migrations] == [
+        "0001",
+        "0002",
+        "0003",
+        "0004",
+        "0005",
+        "0006",
+    ]
     assert all(len(migration.checksum) == 64 for migration in migrations)
     foundation = migrations[1].sql
     assert "CREATE SCHEMA IF NOT EXISTS league_data" in foundation
@@ -64,6 +71,7 @@ def test_transaction_model_normalizes_nullable_legacy_lists() -> None:
             "consenter_ids": None,
             "draft_picks": None,
             "waiver_budget": None,
+            "settings": None,
             "created": 1_700_000_000_000,
         }
     )
@@ -72,3 +80,4 @@ def test_transaction_model_normalizes_nullable_legacy_lists() -> None:
     assert transaction.consenter_ids == []
     assert transaction.draft_picks == []
     assert transaction.waiver_budget == []
+    assert transaction.settings == {}

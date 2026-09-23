@@ -76,6 +76,7 @@ class SleeperTransaction(SleeperModel):
     draft_picks: list[SleeperTradedPick] = Field(default_factory=list)
     waiver_budget: list[SleeperFaabTransfer] = Field(default_factory=list)
     consenter_ids: list[int] = Field(default_factory=list)
+    settings: dict[str, int | float | str | None] = Field(default_factory=dict)
     created: int
     status_updated: int | None = None
     leg: int | None = None
@@ -87,6 +88,11 @@ class SleeperTransaction(SleeperModel):
     def normalize_nullable_lists(cls, value: object) -> object:
         # Sleeper returns null instead of [] on some older transaction records.
         return [] if value is None else value
+
+    @field_validator("settings", mode="before")
+    @classmethod
+    def normalize_nullable_settings(cls, value: object) -> object:
+        return {} if value is None else value
 
 
 class SleeperDraft(SleeperModel):
