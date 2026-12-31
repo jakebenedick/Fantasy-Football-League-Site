@@ -91,3 +91,40 @@ The MVP is a modular monolith. Sleeper payloads are validated at the adapter bou
 
 Current gaps are authentication, persistent player caching, projections, and lineup construction. The current in-process player cache respects Sleeper's once-daily guidance but resets when the API process restarts; production should persist this catalog. Next, add a fixture-backed projection interface and deterministic standard/FLEX/SUPER_FLEX slot allocator. AI explanations should consume only that structured result and remain optional.
 
+
+## API resource controls
+
+The public Sleeper API has process-local sliding-window rate limits, request admission
+limits, and a bounded in-memory league history cache. Requests rejected by admission
+controls return 429 or 503 JSON responses with a Retry-After header. Health checks and
+static assets are unaffected.
+
+| Environment variable | Default |
+| --- | ---: |
+| API_GLOBAL_REQUESTS_PER_MINUTE | 240 |
+| API_PEER_REQUESTS_PER_MINUTE | 120 |
+| API_MAX_INFLIGHT | 8 |
+| API_HEAVY_MAX_INFLIGHT | 4 |
+| SLEEPER_MAX_CONNECTIONS | 8 |
+
+The peer limit uses the ASGI server's resolved client address; the application does not
+parse forwarding headers. Verify trusted proxy configuration and load-test real UI flows
+in staging before production. These are single-process controls, not a distributed
+quota or a guarantee of upstream request-rate compliance. For multi-worker or replica
+operation, add shared edge/gateway quotas, metrics and a coordinated upstream limiter.
+
+League history retains at most 16 cached snapshots for five minutes. In-progress loads
+for the same league share a lock, and locks are reclaimed when no caller remains.
+The unauthenticated /api/v1/sleeper/nfl-statistics/warm route has been removed; stats
+imports currently occur through existing bounded analysis reads. Reintroduce prewarming
+only through an authenticated internal job with licensing, scheduling, and resource
+controls. No live provider calls are required by the fixture tests.
+
+## Release controls
+
+The Render Blueprint proposes deploying only after CI checks pass. Verify the actual
+Render service and linked branch before merging; its dashboard configuration may differ.
+During rollout, disable production auto-deployment until staging verification is complete.
+Require GitHub pull requests and the API checks and Web checks and production build
+status checks on main, enforce restrictions on bypass and force pushes, and confirm
+rollback instructions. The workflow does not deploy or alter provider-side settings.

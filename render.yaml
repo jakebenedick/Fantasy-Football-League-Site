@@ -6,7 +6,7 @@ services:
     dockerfilePath: ./Dockerfile
     dockerContext: .
     healthCheckPath: /health
-    autoDeployTrigger: commit
+    autoDeployTrigger: checksPass
     envVars:
       - key: SLEEPER_BASE_URL
         value: https://api.sleeper.app/v1
@@ -22,3 +22,4 @@ databases:
     plan: free
     databaseName: fourth_dahn_stats
     user: fourth_dahn
+
