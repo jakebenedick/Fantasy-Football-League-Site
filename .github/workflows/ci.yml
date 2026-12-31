@@ -61,6 +61,8 @@ jobs:
           cache-dependency-path: apps/web/package-lock.json
       - name: Install locked dependencies
         run: npm ci --ignore-scripts
+      - name: Audit locked production and development dependencies
+        run: npm audit --audit-level=high
       - name: Lint
         run: npm run lint
       - name: Type check
@@ -73,4 +75,10 @@ jobs:
           NEXT_TELEMETRY_DISABLED: '1'
         run: npm run build
       - name: Check expected output
-        run: test -s .next-build/index.html
+        run: |
+          test -s .next-build/index.html
+          test -s .next-build/privacy/index.html
+          test -s .next-build/robots.txt
+          test -s .next-build/sitemap.xml
+          test -s .next-build/manifest.webmanifest
+          test -s .next-build/llms.txt
