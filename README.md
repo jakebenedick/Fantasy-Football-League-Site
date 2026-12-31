@@ -1,4 +1,4 @@
-# Fantasy Co-Manager
+# FourthDahn
 
 Read-only Sleeper MVP foundation with Next.js and a typed FastAPI provider boundary.
 
@@ -40,14 +40,27 @@ uvicorn app.main:app --app-dir apps/api --reload
 
 Then run `npm install && npm run dev` in `apps/web`. API docs: `http://localhost:8000/docs`; web: `http://localhost:3000`. With Docker installed, use `docker compose up --build`.
 
-Checks: `pytest apps/api/tests`, `ruff check apps/api`, `mypy apps/api/app`, and in `apps/web`, `npm run lint && npm run typecheck`.
+## Verification
+
+Run the same checks used by the GitHub Actions Verification workflow before opening a pull request.
+
+```bash
+(cd apps/api && python -m pip install -c constraints-ci.txt '.[dev]' && python -m pip check && python -m ruff check app tests && python -m mypy app && python -m pytest -q)
+(cd apps/web && npm ci --ignore-scripts && npm run lint && npm run typecheck && npm run test && STATIC_EXPORT=1 NEXT_TELEMETRY_DISABLED=1 npm run build)
+```
+
+CI runs fixture-based tests and a static production build with no production credentials.
+It does not deploy. Require both **API checks** and **Web checks and production build** in
+GitHub branch protection before relying on CI as a merge gate.
 
 ## Deploy for league feedback
 
 The repository includes a root `Dockerfile` and `render.yaml` for a single-service
 Render deployment. Next.js is exported during the Docker build and FastAPI serves
 those static assets and the same-origin `/api/*` routes from one public process.
-No Node server, database, or persistent filesystem is used at runtime.
+No Node server is used at runtime. An optional PostgreSQL statistics cache is configured by
+`DATABASE_URL`; the Render blueprint provisions a database for it. This is reference-data
+storage, not yet a private account or tenant database.
 
 1. Push this directory to its dedicated GitHub repository.
 2. In Render, choose **New → Blueprint** and select the repository.
@@ -74,6 +87,7 @@ build output, caches, and generated metadata are excluded by `.gitignore` and
 
 ## Decisions, risks, and next increment
 
-The MVP is a modular monolith. Sleeper payloads are validated at the adapter boundary and normalized before exposure. Fetching is on demand; PostgreSQL is deferred until account state needs persistence. Docker definitions are present but Docker is unavailable on the current host.
+The MVP is a modular monolith. Sleeper payloads are validated at the adapter boundary and normalized before exposure. Fetching is on demand; an optional PostgreSQL cache stores NFL statistics. Private account persistence and authorization are not yet implemented. Docker definitions are present.
 
 Current gaps are authentication, persistent player caching, projections, and lineup construction. The current in-process player cache respects Sleeper's once-daily guidance but resets when the API process restarts; production should persist this catalog. Next, add a fixture-backed projection interface and deterministic standard/FLEX/SUPER_FLEX slot allocator. AI explanations should consume only that structured result and remain optional.
+

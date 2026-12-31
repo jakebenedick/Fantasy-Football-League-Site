@@ -1,8 +1,9 @@
 import asyncio
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+
 from app.domain.models import (
-    FantasyRoster,
     DraftPick,
+    FantasyRoster,
     LeagueContext,
     LeagueSummary,
     Player,
@@ -17,7 +18,7 @@ from app.services.history_repository import LeagueHistoryRepository
 def normalize_player(player_id: str, player: SleeperPlayer) -> Player:
     def optional_int(value: int | str | None) -> int | None:
         try:
-            return int(value) if value not in (None, "") else None
+            return int(value) if value is not None and value != "" else None
         except (TypeError, ValueError):
             return None
 
@@ -79,8 +80,8 @@ class LeagueImportService:
                 owner_id=r.owner_id,
                 owner_display_name=names.get(r.owner_id or ""),
                 team_name=(
-                    member_by_id.get(r.owner_id or "").metadata.get("team_name")
-                    if member_by_id.get(r.owner_id or "")
+                    member.metadata.get("team_name")
+                    if (member := member_by_id.get(r.owner_id or "")) is not None
                     else None
                 ),
                 owner_avatar_url=(
@@ -142,5 +143,6 @@ class LeagueImportService:
             selected_roster=next((r for r in rosters if r.owner_id == user.user_id), None),
             rosters=rosters,
             players=players,
-            source=SourceMetadata(retrieved_at=datetime.now(timezone.utc)),
+            source=SourceMetadata(retrieved_at=datetime.now(UTC)),
         )
+

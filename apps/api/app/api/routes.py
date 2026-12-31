@@ -1,11 +1,14 @@
+from collections.abc import AsyncIterator
 from datetime import datetime
-from typing import Annotated, AsyncIterator
+from typing import Annotated
+
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Path, Query
+
 from app.core.config import Settings, get_settings
 from app.domain.models import (
-    LeagueContext,
     LeagueActivity,
+    LeagueContext,
     LeagueHistory,
     LeagueMatchupWeek,
     LeagueScoringAudit,
@@ -23,14 +26,14 @@ from app.integrations.sleeper.client import (
     SleeperPayloadError,
     SleeperUnavailableError,
 )
-from app.services.league_import import LeagueImportService, normalize_player
-from app.services.team_history import TeamHistoryService
-from app.services.pick_history import PickHistoryService
-from app.services.league_history import LeagueHistoryService
-from app.services.player_history import PlayerHistoryService
 from app.services.league_activity import LeagueActivityService
+from app.services.league_history import LeagueHistoryService
+from app.services.league_import import LeagueImportService, normalize_player
 from app.services.matchup_history import MatchupHistoryService
+from app.services.pick_history import PickHistoryService
+from app.services.player_history import PlayerHistoryService
 from app.services.scoring_audit import LeagueScoringAuditService, NflverseUnavailableError
+from app.services.team_history import TeamHistoryService
 
 router = APIRouter(prefix="/api/v1/sleeper", tags=["sleeper"])
 
@@ -226,3 +229,4 @@ async def warm_nfl_statistics(
         )
     except NflverseUnavailableError as exc:
         raise HTTPException(503, str(exc)) from exc
+

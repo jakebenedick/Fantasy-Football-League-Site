@@ -1,5 +1,5 @@
 from collections import Counter, defaultdict
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from itertools import combinations
 
 from app.domain.models import (
@@ -34,7 +34,7 @@ class LeagueActivityService:
             player_id
             for season in snapshot.seasons
             for transaction in season.transactions
-            for player_id in (transaction.adds or {}).keys()
+            for player_id in (transaction.adds or {})
         }
         players = await self._client.get_players(related_player_ids)
 
@@ -124,7 +124,7 @@ class LeagueActivityService:
                 trade_detail = LeagueActivityTrade(
                     transaction_id=transaction.transaction_id,
                     season=season.league.season,
-                    created_at=datetime.fromtimestamp(transaction.created / 1000, timezone.utc),
+                    created_at=datetime.fromtimestamp(transaction.created / 1000, UTC),
                     sides=sides,
                 )
                 for owner_a, owner_b in combinations(owners, 2):
@@ -184,3 +184,4 @@ class LeagueActivityService:
             trade_pairs=pairs,
             seasons_scanned=[season.league.season for season in snapshot.seasons],
         )
+

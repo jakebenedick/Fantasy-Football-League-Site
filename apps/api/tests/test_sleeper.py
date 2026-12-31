@@ -1,23 +1,23 @@
 import httpx
 import pytest
+
 import app.integrations.sleeper.client as sleeper_client_module
 import app.services.scoring_audit as scoring_audit_module
-from app.main import app
+from app.domain.models import PlayerScoringAudit
 from app.integrations.sleeper.client import SleeperClient, SleeperNotFoundError, SleeperPayloadError
-from app.services.league_import import LeagueImportService
-from app.services.league_import import normalize_player
-from app.services.history_repository import clear_history_cache
-from app.services.draft_results import build_pick_numbers, completed_pick_label, get_pick_numbers
 from app.integrations.sleeper.models import SleeperDraft, SleeperDraftPick
+from app.main import app
+from app.services.draft_results import build_pick_numbers, completed_pick_label, get_pick_numbers
+from app.services.history_repository import clear_history_cache
+from app.services.league_import import LeagueImportService, normalize_player
 from app.services.scoring_audit import (
     LeagueScoringAuditService,
     aggregate_statistics,
-    attach_value_outlooks,
     assign_player_ranks,
+    attach_value_outlooks,
     build_defense_game_rows,
     calculate_breakdown,
 )
-from app.domain.models import PlayerScoringAudit
 
 
 @pytest.mark.asyncio
@@ -280,15 +280,15 @@ def test_fumbles_are_credited_to_explicit_event_teams() -> None:
                 "fumble_recovery_2_team": "LAC",
             },
             {
-                **{
+                
                     **common,
                     "game_id": "2025_09_HOU_DEN",
                     "week": 9,
                     "home_team": "HOU",
                     "away_team": "DEN",
                     "total_home_score": 21,
-                    "total_away_score": 10,
-                },
+                    "total_away_score": 10
+                ,
                 "posteam": "HOU",
                 "defteam": "DEN",
                 "play_type": "punt",
@@ -403,7 +403,8 @@ async def test_bad_user_rejected() -> None:
 
 
 @pytest.mark.asyncio
-async def test_import_identifies_roster() -> None:
+@pytest.mark.parametrize("has_member", [True, False])
+async def test_import_identifies_roster(has_member: bool) -> None:
     sleeper_client_module._player_cache = None
     clear_history_cache()
     data = {
@@ -427,7 +428,10 @@ async def test_import_identifies_roster() -> None:
                 "reserve": None,
             }
         ],
-        "/league/l1/users": [{"user_id": "u1", "display_name": "Coach"}],
+        "/league/l1/users": (
+            [{"user_id": "u1", "display_name": "Coach", "metadata": {"team_name": "Test Team"}}]
+            if has_member else []
+        ),
         "/league/l1/traded_picks": [
             {"season": "2025", "round": 2, "roster_id": 1, "previous_owner_id": 1, "owner_id": 1}
         ],
@@ -480,6 +484,7 @@ async def test_import_identifies_roster() -> None:
     async with httpx.AsyncClient(transport=transport, base_url="https://test") as http:
         result = await LeagueImportService(SleeperClient(http)).import_for_user("coach", "l1")
     assert result.selected_roster and result.selected_roster.roster_id == 1
+    assert result.selected_roster.team_name == ("Test Team" if has_member else None)
     assert result.players["p1"].full_name == "Test Quarterback"
     assert result.players["p1"].eligible_positions == ["QB"]
     assert result.players["p1"].avatar_url is None  # Non-numeric fixture IDs use the UI fallback.
@@ -649,3 +654,4 @@ def test_draft_order_resolves_original_roster_when_slot_map_is_missing() -> None
     )
     numbers = build_pick_numbers([draft], [[pick]], {"owner-4": 4})
     assert numbers[("2026", 2, 4)] == 17
+

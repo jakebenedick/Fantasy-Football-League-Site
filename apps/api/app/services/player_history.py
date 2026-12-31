@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from app.domain.models import PlayerHistory, PlayerMovement, PlayerMovementSide
 from app.integrations.sleeper.client import SleeperClient
@@ -42,7 +42,7 @@ class PlayerHistoryService:
                     continue
                 draft = drafts_by_id.get(pick.draft_id)
                 occurred = (
-                    datetime.fromtimestamp(draft.start_time / 1000, timezone.utc)
+                    datetime.fromtimestamp(draft.start_time / 1000, UTC)
                     if draft and draft.start_time
                     else None
                 )
@@ -119,7 +119,7 @@ class PlayerHistoryService:
                         event_type=transaction.type,
                         league_season=season.league.season,
                         occurred_at=datetime.fromtimestamp(
-                            transaction.created / 1000, timezone.utc
+                            transaction.created / 1000, UTC
                         ),
                         from_manager_name=season.roster_names.get(dropped_by)
                         if dropped_by
@@ -132,6 +132,7 @@ class PlayerHistoryService:
                     )
                 )
         events.sort(
-            key=lambda event: event.occurred_at or datetime.min.replace(tzinfo=timezone.utc)
+            key=lambda event: event.occurred_at or datetime.min.replace(tzinfo=UTC)
         )
         return PlayerHistory(player_id=player_id, player_name=player_name(player_id), events=events)
+

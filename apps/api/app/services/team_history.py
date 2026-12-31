@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from app.domain.models import DraftPick, SeasonRecord, TeamHistory, TradeSide, TradeSummary
 from app.integrations.sleeper.client import SleeperClient
@@ -79,7 +79,7 @@ class TeamHistoryService:
                     TradeSummary(
                         transaction_id=transaction.transaction_id,
                         season=season.league.season,
-                        created_at=datetime.fromtimestamp(transaction.created / 1000, timezone.utc),
+                        created_at=datetime.fromtimestamp(transaction.created / 1000, UTC),
                         sides=sides,
                     )
                 )
@@ -104,3 +104,4 @@ class TeamHistoryService:
                 for player_id, player in historical_players.items()
             },
         )
+
