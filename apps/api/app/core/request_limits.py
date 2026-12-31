@@ -11,6 +11,8 @@ from time import monotonic
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
+from app.core.telemetry import telemetry
+
 
 class ApiRequestLimits:
     def __init__(
@@ -62,6 +64,7 @@ class ApiRequestLimits:
             len(self._requests) >= self.global_per_minute
             or self._peer_counts.get(peer, 0) >= self.peer_per_minute
         ):
+            telemetry.admission("rate_limited")
             response = JSONResponse(
                 {"detail": "Too many requests. Please retry shortly."},
                 status_code=429,
@@ -72,6 +75,7 @@ class ApiRequestLimits:
         if self._inflight >= self.max_inflight or (
             heavy and self._heavy_inflight >= self.max_heavy_inflight
         ):
+            telemetry.admission("capacity")
             response = JSONResponse(
                 {"detail": "Analysis capacity is busy. Please retry shortly."},
                 status_code=503,

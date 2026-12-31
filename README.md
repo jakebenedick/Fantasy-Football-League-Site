@@ -156,3 +156,11 @@ During rollout, disable production auto-deployment until staging verification is
 Require GitHub pull requests and the API checks and Web checks and production build
 status checks on main, enforce restrictions on bypass and force pushes, and confirm
 rollback instructions. The workflow does not deploy or alter provider-side settings.
+
+## Operational monitoring
+
+The API emits bounded, aggregated telemetry windows to its runtime logs.
+No new public diagnostics endpoint or external monitoring service is required.
+Telemetry includes API timings, Sleeper request outcomes, admission rejections,
+and cache outcomes. See [observability and alerting](docs/observability.md)
+for configuration, thresholds, staged alert activation and limitations.

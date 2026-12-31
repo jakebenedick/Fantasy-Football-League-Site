@@ -11,9 +11,11 @@ from fastapi.staticfiles import StaticFiles
 from app.api.routes import router
 from app.core.config import get_settings
 from app.core.request_limits import ApiRequestLimits
+from app.core.telemetry import ApiTelemetryMiddleware, report_telemetry, telemetry
 from app.repositories.archived_history import ArchivedHistoryStore
 
 settings = get_settings()
+telemetry.enabled = settings.telemetry_enabled
 
 
 async def _maintain_archive(database_url: str) -> None:
@@ -29,9 +31,18 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         if settings.archived_history_cache_enabled and settings.database_url
         else None
     )
+    reporting = (
+        asyncio.create_task(report_telemetry(settings.telemetry_interval_seconds))
+        if settings.telemetry_enabled else None
+    )
     try:
         yield
     finally:
+        if reporting is not None:
+            reporting.cancel()
+            with suppress(asyncio.CancelledError):
+                await reporting
+            telemetry.emit()
         if maintenance is not None:
             maintenance.cancel()
             with suppress(asyncio.CancelledError):
@@ -53,6 +64,7 @@ app.add_middleware(
     allow_methods=["GET"],
     allow_headers=["*"],
 )
+app.add_middleware(ApiTelemetryMiddleware)
 app.include_router(router)
 
 

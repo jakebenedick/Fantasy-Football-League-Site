@@ -4,6 +4,7 @@ import pytest
 
 import app.services.history_repository as history
 from app.core.config import Settings
+from app.core.telemetry import Telemetry
 from app.integrations.sleeper.client import SleeperClient
 from app.repositories.archived_history import ArchivedHistoryStore
 from app.services.history_repository import LeagueHistoryRepository
@@ -28,6 +29,8 @@ class MemoryArchive:
 def archive(monkeypatch):
     history.clear_history_cache()
     store = MemoryArchive()
+    store.metrics = Telemetry()
+    monkeypatch.setattr(history, "telemetry", store.metrics)
     monkeypatch.setattr(
         history, "get_settings",
         lambda: Settings(archived_history_cache_enabled=True, database_url="fixture"),
@@ -89,6 +92,9 @@ async def test_archive_reuses_completed_season_after_memory_reset(archive, provi
     assert second.seasons[1].bracket[0].loser == 2
     assert second.seasons[1].weekly_matchups == first.seasons[1].weekly_matchups
     assert second.seasons[1].members[0].metadata == {"team_name": "Team"}
+    assert archive.metrics.drain()["cache"] == {
+        "history_memory": {"miss": 2}, "history_archive": {"miss": 1, "hit": 1},
+    }
 
 
 @pytest.mark.asyncio
