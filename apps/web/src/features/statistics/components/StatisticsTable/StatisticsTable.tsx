@@ -15,6 +15,7 @@ export function StatisticsTable({
   expandedPlayerId,
   detailTab,
   histories,
+  historyErrors,
   season,
   week,
   rowLimit,
@@ -140,6 +141,7 @@ export function StatisticsTable({
                           tab={detailTab}
                           onTabChange={onDetailTabChange}
                           history={histories[player.sleeper_player_id] ?? null}
+                          historyError={historyErrors?.[player.sleeper_player_id]}
                         />
                       </td>
                     </tr>

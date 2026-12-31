@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { LeagueLoadingScreen } from "./LeagueLoadingScreen";
 
 describe("LeagueLoadingScreen", () => {
-  it("shows the selected league and setup progress", () => {
+  it("shows the selected league and accessible dashboard skeleton", () => {
     render(
       <LeagueLoadingScreen
         league={{
@@ -20,6 +20,7 @@ describe("LeagueLoadingScreen", () => {
     );
 
     expect(screen.getByRole("heading", { name: "Dynasty League" })).toBeInTheDocument();
-    expect(screen.getByText("Connecting to Sleeper")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Loading league dashboard");
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 });

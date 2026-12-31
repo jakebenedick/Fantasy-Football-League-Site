@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { LoadingSkeleton } from "@/components/ui/LoadingSkeleton";
 import type { PlayerHistory } from "@/features/transactions";
 import { getJson } from "@/services";
 import type {
@@ -40,6 +41,7 @@ export function StatisticsView({
   const [detailTab, setDetailTab] =
     useState<StatisticsDetailTab>("statistics");
   const [histories, setHistories] = useState<Record<string, PlayerHistory>>({});
+  const [historyErrors, setHistoryErrors] = useState<Record<string, boolean>>({});
   const [search, setSearch] = useState("");
   const [position, setPosition] = useState("ALL");
   const [rosterStatus, setRosterStatus] = useState<RosterStatus>("all");
@@ -265,13 +267,18 @@ export function StatisticsView({
   );
 
   useEffect(() => {
-    if (!expanded || histories[expanded]) return;
+    if (!expanded || histories[expanded] || historyErrors[expanded]) return;
+    let active = true;
     getJson<PlayerHistory>(
       `/api/v1/sleeper/leagues/${league.league_id}/player-history/${expanded}`
-    ).then((history) =>
-      setHistories((current) => ({ ...current, [expanded]: history }))
-    );
-  }, [expanded, histories, league.league_id]);
+    ).then((history) => {
+      if (active) setHistories((current) => ({ ...current, [expanded]: history }));
+    }).catch(() => {
+      if (active) setHistoryErrors((current) => ({ ...current, [expanded]: true }));
+    });
+    return () => { active = false; };
+  }, [expanded, histories, historyErrors, league.league_id]);
+  const auditMatchesSelection = audit?.league_id === league.league_id && audit.season === season && audit.week === week;
   return (
     <section className="scoring-audit statistics-view">
       <StatisticsControls
@@ -283,10 +290,10 @@ export function StatisticsView({
         onWeekChange={setWeek}
         onDisplayChange={setStatDisplay}
       />
-      {error && <div className="alert">{error}</div>}
-      {loading ? (
-        <div className="scoring-loading">Loading public player statistics…</div>
-      ) : audit ? (
+      {error && <div className="alert" role="alert">{error}</div>}
+      {loading || (!error && !auditMatchesSelection) ? (
+        <LoadingSkeleton variant="statistics" label="Loading public player statistics" />
+      ) : audit && auditMatchesSelection ? (
         <>
           <StatisticsFilters
             search={search}
@@ -330,11 +337,15 @@ export function StatisticsView({
             expandedPlayerId={expanded}
             detailTab={detailTab}
             histories={histories}
+            historyErrors={historyErrors}
             season={season}
             week={week}
             rowLimit={rowLimit}
             onSortChange={changeSort}
             onPlayerToggle={(playerId) => {
+              if (expanded !== playerId && historyErrors[playerId]) {
+                setHistoryErrors((current) => ({ ...current, [playerId]: false }));
+              }
               setExpanded(expanded === playerId ? null : playerId);
               setDetailTab("statistics");
             }}
@@ -346,8 +357,8 @@ export function StatisticsView({
           />
           <p className="scoring-footnote">
             Ownership reflects today&apos;s Sleeper rosters; statistics reflect
-            the selected historical period. Public NFL statistics are imported
-            into FourthDahn&apos;s database during league initialization so player
+            the selected historical period. Public NFL statistics can be cached
+            when requested so player
             and season changes do not repeatedly download the same source data.
           </p>
         </>

@@ -1,3 +1,4 @@
+import { LoadingSkeleton } from "@/components/ui/LoadingSkeleton";
 /* eslint-disable @next/next/no-img-element -- Sleeper avatars are CDN-sized. */
 import { useEffect, useMemo, useState } from "react";
 import { getMatchupWeek } from "./services";
@@ -279,7 +280,7 @@ export function MatchupsView({ leagueId, selectedOwnerId }: MatchupsViewProps) {
       </header>
       {error && <div className="alert">{error}</div>}
       {loading && !data ? (
-        <div className="matchups-loading">Loading league matchup history…</div>
+        <LoadingSkeleton variant="matchups" label="Loading league matchup history" />
       ) : data ? (
         <>
           <div className="matchup-period-heading">
@@ -296,7 +297,7 @@ export function MatchupsView({ leagueId, selectedOwnerId }: MatchupsViewProps) {
               </button>
             </div>
           )}
-          {loading && <div className="matchup-refreshing">Updating matchup…</div>}
+          {loading && <div className="matchup-refreshing" role="status">Updating matchup…</div>}
           <div className="matchup-summary-grid">
             {data.matchups.map((matchup) => (
               <MatchupButton

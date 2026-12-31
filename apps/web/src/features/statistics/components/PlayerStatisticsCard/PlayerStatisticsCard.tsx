@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element -- player avatars are CDN-sized */
 import { Fragment, useState } from "react";
+import { LoadingSkeleton } from "@/components/ui/LoadingSkeleton";
 import { PlayerHistoryEvent } from "@/features/transactions";
 import { PlayerPerformanceChart } from "../PlayerPerformanceChart";
 import {
@@ -17,6 +18,7 @@ export function PlayerStatisticsCard({
   tab,
   onTabChange,
   history,
+  historyError,
   availableSeasons,
   selectedSeason = season,
   seasonLoading = false,
@@ -285,8 +287,10 @@ export function PlayerStatisticsCard({
             <p>No draft or transaction events were found.</p>
           )}
         </div>
+      ) : historyError ? (
+        <p className="loading-copy" role="alert">Transaction history unavailable. Close and reopen the player to retry.</p>
       ) : (
-        <p className="loading-copy">Loading transaction history…</p>
+        <LoadingSkeleton variant="trades" label="Loading transaction history" />
       )}
     </article>
   );

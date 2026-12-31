@@ -17,6 +17,7 @@ export type StatisticsTableProps = {
   expandedPlayerId: string | null;
   detailTab: StatisticsDetailTab;
   histories: Record<string, PlayerHistory>;
+  historyErrors?: Record<string, boolean>;
   season: number;
   week: number | null;
   rowLimit: StatisticsRowLimit;

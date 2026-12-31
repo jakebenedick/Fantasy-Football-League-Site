@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element -- Sleeper player avatars are CDN-sized. */
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { LoadingSkeleton } from "@/components/ui/LoadingSkeleton";
 import { useAutoAnimate } from "@formkit/auto-animate/react";
 import { PlayerStatisticsCard, type ScoringAudit } from "@/features/statistics";
 import type { PlayerTrendHistory } from "@/features/statistics/components/PlayerPerformanceChart";
@@ -57,6 +58,8 @@ export function PlayerGroup({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [animationParent] = useAutoAnimate<HTMLDivElement>();
   const [history, setHistory] = useState<PlayerHistory | null>(null);
+  const [historyError, setHistoryError] = useState(false);
+  const inspection = useRef(0);
   const [statistics, setStatistics] = useState<ScoringAudit | null>(null);
   const [statisticsBySeason, setStatisticsBySeason] = useState<
     Record<number, ScoringAudit>
@@ -74,6 +77,10 @@ export function PlayerGroup({
     "statistics"
   );
   async function inspect(id: string) {
+    const request = ++inspection.current;
+    const active = () => request === inspection.current;
+    setHistoryError(false);
+    setStatisticsLoading(false);
     if (selectedId === id) {
       setSelectedId(null);
       setHistory(null);
@@ -102,6 +109,7 @@ export function PlayerGroup({
       defaultStatisticsSeason
     )
       .then((trendHistory) => {
+        if (!active()) return undefined;
         setTrendHistoryByPlayer((current) => ({ ...current, [id]: trendHistory }));
         const activeSeasons = Array.from(
           new Set(
@@ -135,9 +143,8 @@ export function PlayerGroup({
     const historyRequest = getJson<PlayerHistory>(
       `/api/v1/sleeper/leagues/${leagueId}/player-history/${id}`
     )
-      .then(setHistory)
-      .catch(() => setHistory(null))
-      .finally(() => undefined);
+      .then((value) => { if (active()) setHistory(value); })
+      .catch(() => { if (active()) setHistoryError(true); });
 
     if (!initializedStatistics) {
       setStatisticsLoading(true);
@@ -145,10 +152,12 @@ export function PlayerGroup({
         const leagueStatistics = await getJson<ScoringAudit>(
           `/api/v1/sleeper/leagues/${leagueId}/statistics?season=${defaultStatisticsSeason}`
         );
+        if (!active()) return;
         setStatistics(leagueStatistics);
         setStatisticsBySeason({ [defaultStatisticsSeason]: leagueStatistics });
 
         const trendResult = await trendRequest;
+        if (!active()) return;
         if (trendResult?.activeSeasons.length) {
           const careerAudits = Object.fromEntries(
             trendResult.activeSeasons.flatMap((season) => {
@@ -171,11 +180,11 @@ export function PlayerGroup({
           setStatistics(careerAudits[selectedSeason] ?? leagueStatistics);
         }
       } catch (reason) {
-        setStatisticsError(
+        if (active()) setStatisticsError(
           reason instanceof Error ? reason.message : "Unable to load player statistics."
         );
       } finally {
-        setStatisticsLoading(false);
+        if (active()) setStatisticsLoading(false);
       }
     }
     await historyRequest;
@@ -282,6 +291,9 @@ export function PlayerGroup({
                     </small>
                   </span>
                 </button>
+                {expanded && statisticsLoading && !statistics && (
+                  <LoadingSkeleton variant="player" label="Loading player statistics" />
+                )}
                 {expanded &&
                   statistics &&
                   (() => {
@@ -296,6 +308,7 @@ export function PlayerGroup({
                         tab={detailTab}
                         onTabChange={setDetailTab}
                         history={history}
+                        historyError={historyError}
                         availableSeasons={statisticsSeasons}
                         selectedSeason={selectedStatisticsSeason}
                         seasonLoading={statisticsLoading}

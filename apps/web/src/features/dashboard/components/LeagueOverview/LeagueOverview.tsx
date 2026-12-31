@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element -- Sleeper team avatars are CDN-sized. */
 import { useState } from "react";
+import { LoadingSkeleton } from "@/components/ui/LoadingSkeleton";
 import { useAutoAnimate } from "@formkit/auto-animate/react";
 import type { Roster } from "@/features/rosters";
 import type { LeagueActivity, LeagueActivityTrade } from "@/features/transactions";
@@ -18,18 +19,16 @@ export function LeagueOverview({
     direction: "asc" | "desc";
   }>({ key: "transactions", direction: "desc" });
   if (loading)
-    return (
-      <div className="empty">
-        <span className="spinner dark" />
-        <h2>Building league leaderboard…</h2>
-        <p>Reviewing completed transactions across league seasons.</p>
-      </div>
-    );
+    return <LoadingSkeleton variant="overview" label="Loading league activity" rows={rosters.length}
+      standings={<LiveStandings rosters={rosters} onOpenRoster={onOpenRoster} championOwnerId={championOwnerId} />} />;
   if (!activity)
     return (
-      <div className="empty">
-        <h2>League activity unavailable</h2>
-        <p>Refresh the data to try again.</p>
+      <div className="activity-grid">
+        <div className="empty" role="alert">
+          <h2>League activity unavailable</h2>
+          <p>Refresh the data to try again.</p>
+        </div>
+        <LiveStandings rosters={rosters} onOpenRoster={onOpenRoster} championOwnerId={championOwnerId} />
       </div>
     );
   const byTrades = [...activity.teams].sort(

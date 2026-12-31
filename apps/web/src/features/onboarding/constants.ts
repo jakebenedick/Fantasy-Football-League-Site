@@ -16,10 +16,6 @@ export const LEAGUE_SETUP_STEPS = [
     detail: "Linking every roster spot to current player profiles and images.",
   },
   {
-    title: "Preparing player stats",
-    detail: "Getting the scoring and statistics engine ready for this league.",
-  },
-  {
     title: "Building your dashboard",
     detail: "Organizing league history, standings, and activity into one view.",
   },
