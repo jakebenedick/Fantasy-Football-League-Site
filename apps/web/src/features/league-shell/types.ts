@@ -7,5 +7,6 @@ export type LeagueContext = {
   selected_roster: Roster | null;
   rosters: Roster[];
   players: Record<string, Player>;
+  origins_included?: boolean;
   source: { provider: string; retrieved_at: string };
 };

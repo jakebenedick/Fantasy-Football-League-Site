@@ -105,10 +105,13 @@ async def get_leagues(
 
 @router.get("/users/{username}/leagues/{league_id}", response_model=LeagueContext)
 async def get_context(
-    username: Username, league_id: LeagueId, client: Client
+    username: Username, league_id: LeagueId, client: Client,
+    include_origins: bool = True,
 ) -> LeagueContext:
     try:
-        return await LeagueImportService(client).import_for_user(username, league_id)
+        return await LeagueImportService(client).import_for_user(
+            username, league_id, include_origins=include_origins
+        )
     except (SleeperNotFoundError, SleeperPayloadError, SleeperUnavailableError) as exc:
         raise error(exc) from exc
 

@@ -94,4 +94,5 @@ export type LeagueActivity = {
     trade_history: LeagueActivityTrade[];
   }[];
   seasons_scanned: string[];
+  player_origins?: Record<string, { owner_id: string; drafted_season: string; pick_number: number }>;
 };

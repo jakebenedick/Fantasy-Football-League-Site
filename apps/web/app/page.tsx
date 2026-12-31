@@ -74,7 +74,7 @@ export default function Home() {
       const nextContext = await getJson<Context>(
         `/api/v1/sleeper/users/${encodeURIComponent(lookupUsername)}/leagues/${
           league.league_id
-        }`
+        }?include_origins=false`
       );
       if (request !== leagueRequest.current) return;
       // The core league context is enough to enter the dashboard; history and

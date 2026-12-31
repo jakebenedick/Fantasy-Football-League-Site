@@ -3,12 +3,14 @@ import pytest
 
 import app.integrations.sleeper.client as sleeper_client_module
 import app.services.scoring_audit as scoring_audit_module
-from app.domain.models import PlayerScoringAudit
+from app.api.routes import sleeper_client
+from app.domain.models import LeagueContext, PlayerScoringAudit
 from app.integrations.sleeper.client import SleeperClient, SleeperNotFoundError, SleeperPayloadError
 from app.integrations.sleeper.models import SleeperDraft, SleeperDraftPick
 from app.main import app
 from app.services.draft_results import build_pick_numbers, completed_pick_label, get_pick_numbers
 from app.services.history_repository import clear_history_cache
+from app.services.league_activity import LeagueActivityService
 from app.services.league_import import LeagueImportService, normalize_player
 from app.services.scoring_audit import (
     LeagueScoringAuditService,
@@ -404,7 +406,9 @@ async def test_bad_user_rejected() -> None:
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("has_member", [True, False])
-async def test_import_identifies_roster(has_member: bool) -> None:
+async def test_import_identifies_roster(
+    has_member: bool, monkeypatch: pytest.MonkeyPatch
+) -> None:
     sleeper_client_module._player_cache = None
     clear_history_cache()
     data = {
@@ -475,14 +479,46 @@ async def test_import_identifies_roster(has_member: bool) -> None:
         },
     }
 
+    calls: list[str] = []
+
     def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request.url.path)
         if "/transactions/" in request.url.path or "/matchups/" in request.url.path:
             return httpx.Response(200, json=[])
         return httpx.Response(200, json=data[request.url.path])
 
     transport = httpx.MockTransport(handler)
     async with httpx.AsyncClient(transport=transport, base_url="https://test") as http:
-        result = await LeagueImportService(SleeperClient(http)).import_for_user("coach", "l1")
+        client = SleeperClient(http)
+        monkeypatch.setitem(app.dependency_overrides, sleeper_client, lambda: client)
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app), base_url="http://test"
+        ) as api:
+            response = await api.get(
+                "/api/v1/sleeper/users/coach/leagues/l1",
+                params={"include_origins": "false"},
+            )
+        assert response.status_code == 200
+        core = LeagueContext.model_validate(response.json())
+        assert core.origins_included is False
+        assert core.players["p1"].is_og is False
+        assert len(calls) == 7  # Cold player catalog included; no history on critical path.
+        assert not any("/transactions/" in path or "/matchups/" in path for path in calls)
+        assert "/draft/d1/picks" not in calls
+
+        activity = await LeagueActivityService(client).get_activity("l1")
+        assert activity.player_origins["p1"].owner_id == "u1"
+        assert activity.player_origins["p1"].drafted_season == "2025"
+        assert activity.player_origins["p1"].pick_number == 1
+        assert "p2" not in activity.player_origins
+        assert len(calls) == 49  # 42 deferred historical requests.
+
+        clear_history_cache()
+        sleeper_client_module._player_cache = None
+        calls.clear()
+        result = await LeagueImportService(client).import_for_user("coach", "l1")
+        assert len(calls) == 49  # Legacy contract remains unchanged.
+        assert result.origins_included is True
     assert result.selected_roster and result.selected_roster.roster_id == 1
     assert result.selected_roster.team_name == ("Test Team" if has_member else None)
     assert result.players["p1"].full_name == "Test Quarterback"
