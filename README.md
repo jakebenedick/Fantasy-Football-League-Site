@@ -28,13 +28,13 @@ Read-only Sleeper MVP foundation with Next.js and a typed FastAPI provider bound
 
 ## Run locally
 
-Requires Python 3.11+ and Node 20+.
+The verified build targets Linux x86-64, Python 3.12 and Node 22 (at least 22.22.2 for the test tooling).
 
 ```bash
 cp .env.example .env
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -e 'apps/api[dev]'
+pip install --require-hashes --only-binary=:all: -r apps/api/requirements-ci.txt
 uvicorn app.main:app --app-dir apps/api --reload
 ```
 
@@ -45,13 +45,38 @@ Then run `npm install && npm run dev` in `apps/web`. API docs: `http://localhost
 Run the same checks used by the GitHub Actions Verification workflow before opening a pull request.
 
 ```bash
-(cd apps/api && python -m pip install -c constraints-ci.txt '.[dev]' && python -m pip check && python -m ruff check app tests && python -m mypy app && python -m pytest -q)
-(cd apps/web && npm ci --ignore-scripts && npm run lint && npm run typecheck && npm run test && STATIC_EXPORT=1 NEXT_TELEMETRY_DISABLED=1 npm run build)
+(cd apps/api && python -m pip install --require-hashes --only-binary=:all: -r requirements-ci.txt && python verify_dependency_locks.py && python -m pip check && python -m ruff check app tests verify_dependency_locks.py && python -m mypy app && python -m pytest -q)
+(cd apps/web && npm ci --ignore-scripts && npm audit --audit-level=high && npm run lint && npm run typecheck && npm run test && STATIC_EXPORT=1 NEXT_TELEMETRY_DISABLED=1 npm run build)
 ```
 
-CI runs fixture-based tests and a static production build with no production credentials.
-It does not deploy. Require both **API checks** and **Web checks and production build** in
-GitHub branch protection before relying on CI as a merge gate.
+CI runs fixture-based tests, dependency audits, a static production build, and a production-container
+smoke test without production credentials. The workflow does not deploy. Require **API checks**,
+**Web checks and production build**, and **Container smoke test** in GitHub branch protection
+before relying on CI as a merge gate.
+
+### Python dependency maintenance
+
+The production Docker build installs the runtime-only, version- and hash-pinned lock.
+CI installs the development lock in a fresh virtual environment and checks the dependency
+closure and runtime/CI consistency. The scanner runs in an isolated virtual environment
+from its own hash-pinned lock. All three locks target Linux x86-64/Python 3.12.
+To update a dependency, modify applicable version bounds in `pyproject.toml` and regenerate
+the locks with uv (verified with uv 0.13.15). For a targeted update:
+
+```bash
+cd apps/api
+uv pip compile pyproject.toml --extra dev --upgrade-package PACKAGE --python-version 3.12 --python-platform x86_64-manylinux_2_28 --generate-hashes --no-header --no-annotate -o requirements-ci.txt
+uv pip compile pyproject.toml -c requirements-ci.txt --python-version 3.12 --python-platform x86_64-manylinux_2_28 --generate-hashes --no-header --no-annotate -o requirements-runtime.txt
+uv pip compile requirements-audit.in --python-version 3.12 --python-platform x86_64-manylinux_2_28 --generate-hashes --no-header --no-annotate -o requirements-audit.txt
+```
+
+Replace PACKAGE with the intended package name. If updating the scanner, update
+`requirements-audit.in` as well. Recreate the verification environment and run CI.
+The weekly scheduled workflow and Dependabot configuration propose and surface
+dependency maintenance without automatically merging updates.
+
+See [release and rollback runbook](docs/release-runbook.md) for deployment verification
+and recovery.
 
 ## Deploy for league feedback
 
