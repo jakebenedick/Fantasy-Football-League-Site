@@ -1,4 +1,5 @@
 import asyncio
+from collections import OrderedDict
 from dataclasses import dataclass
 from time import monotonic
 
@@ -46,8 +47,29 @@ class OriginalPlayer:
 
 
 _CACHE_TTL_SECONDS = 300
-_cache: dict[str, tuple[float, LeagueHistorySnapshot]] = {}
-_locks: dict[str, asyncio.Lock] = {}
+_CACHE_MAX_ENTRIES = 16
+_cache: OrderedDict[str, tuple[float, LeagueHistorySnapshot]] = OrderedDict()
+
+
+@dataclass
+class _PendingLoad:
+    lock: asyncio.Lock
+    users: int = 0
+
+
+_locks: dict[str, _PendingLoad] = {}
+
+
+def _cached_snapshot(league_id: str) -> LeagueHistorySnapshot | None:
+    now = monotonic()
+    for key, (stored_at, _) in list(_cache.items()):
+        if now - stored_at >= _CACHE_TTL_SECONDS:
+            del _cache[key]
+    cached = _cache.get(league_id)
+    if cached is None:
+        return None
+    _cache.move_to_end(league_id)
+    return cached[1]
 
 
 class LeagueHistoryRepository:
@@ -57,17 +79,26 @@ class LeagueHistoryRepository:
         self._client = client
 
     async def load(self, league_id: str) -> LeagueHistorySnapshot:
-        cached = _cache.get(league_id)
-        if cached and monotonic() - cached[0] < _CACHE_TTL_SECONDS:
-            return cached[1]
-        lock = _locks.setdefault(league_id, asyncio.Lock())
-        async with lock:
-            cached = _cache.get(league_id)
-            if cached and monotonic() - cached[0] < _CACHE_TTL_SECONDS:
-                return cached[1]
-            snapshot = await self._compile(league_id)
-            _cache[league_id] = (monotonic(), snapshot)
-            return snapshot
+        cached = _cached_snapshot(league_id)
+        if cached is not None:
+            return cached
+        pending = _locks.setdefault(league_id, _PendingLoad(asyncio.Lock()))
+        pending.users += 1
+        try:
+            async with pending.lock:
+                cached = _cached_snapshot(league_id)
+                if cached is not None:
+                    return cached
+                snapshot = await self._compile(league_id)
+                _cache[league_id] = (monotonic(), snapshot)
+                _cache.move_to_end(league_id)
+                while len(_cache) > _CACHE_MAX_ENTRIES:
+                    _cache.popitem(last=False)
+                return snapshot
+        finally:
+            pending.users -= 1
+            if pending.users == 0:
+                del _locks[league_id]
 
     async def _compile(self, league_id: str) -> LeagueHistorySnapshot:
         seasons: list[HistorySeasonSnapshot] = []
@@ -186,3 +217,4 @@ class LeagueHistoryRepository:
 
 def clear_history_cache() -> None:
     _cache.clear()
+

@@ -6,8 +6,18 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from app.api.routes import router
+from app.core.config import get_settings
+from app.core.request_limits import ApiRequestLimits
 
 app = FastAPI(title="FourthDahn API", version="0.1.0")
+settings = get_settings()
+app.add_middleware(
+    ApiRequestLimits,
+    global_per_minute=settings.api_global_requests_per_minute,
+    peer_per_minute=settings.api_peer_requests_per_minute,
+    max_inflight=settings.api_max_inflight,
+    max_heavy_inflight=settings.api_heavy_max_inflight,
+)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:3000"],
