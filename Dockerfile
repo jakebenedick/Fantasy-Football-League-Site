@@ -21,5 +21,5 @@ COPY --from=web-build /app/apps/web/.next-build /app/static
 
 USER appuser
 EXPOSE 10000
-CMD ["sh", "-c", "uvicorn app.main:app --app-dir apps/api --host 0.0.0.0 --port ${PORT:-10000}"]
+CMD ["sh", "-c", "uvicorn app.main:app --app-dir apps/api --host 0.0.0.0 --port ${PORT:-10000} --no-access-log"]
 

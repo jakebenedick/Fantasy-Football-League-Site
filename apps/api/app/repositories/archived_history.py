@@ -8,6 +8,8 @@ from typing import Any
 
 import psycopg
 
+from app.core.telemetry import telemetry
+
 logger = logging.getLogger(__name__)
 MAX_PAYLOAD_BYTES = 2 * 1024 * 1024
 MAX_ROWS = 64
@@ -63,11 +65,15 @@ class ArchivedHistoryStore:
         except (psycopg.Error, OSError):
             # Never log DSNs, league IDs or payload data.
             self._unavailable = True
+            telemetry.cache("history_archive", "read_error")
             logger.warning("Archived history cache read unavailable")
             return None
 
     async def put(self, league_id: str, payload: bytes) -> None:
-        if self._unavailable or len(payload) > MAX_PAYLOAD_BYTES:
+        if self._unavailable:
+            return
+        if len(payload) > MAX_PAYLOAD_BYTES:
+            telemetry.cache("history_archive", "oversized")
             return
         try:
             async with await self._connect() as connection, connection.cursor() as cursor:
@@ -88,8 +94,10 @@ class ArchivedHistoryStore:
                         ORDER BY expires_at DESC, league_id DESC OFFSET %s
                     )
                 """, (MAX_ROWS,))
+            telemetry.cache("history_archive", "write")
         except (psycopg.Error, OSError):
             self._unavailable = True
+            telemetry.cache("history_archive", "write_error")
             logger.warning("Archived history cache write unavailable")
 
     async def purge_expired(self) -> None:
@@ -102,4 +110,5 @@ class ArchivedHistoryStore:
                     WHERE expires_at <= clock_timestamp()
                 """)
         except (psycopg.Error, OSError):
+            telemetry.cache("history_archive", "maintenance_error")
             logger.warning("Archived history cache maintenance unavailable")

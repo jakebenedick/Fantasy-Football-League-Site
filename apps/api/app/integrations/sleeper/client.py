@@ -5,6 +5,7 @@ from typing import Any, TypeVar
 import httpx
 from pydantic import BaseModel, TypeAdapter, ValidationError
 
+from app.core.telemetry import UpstreamOutcome, telemetry
 from app.integrations.sleeper.models import (
     SleeperBracketMatch,
     SleeperDraft,
@@ -50,20 +51,33 @@ class SleeperClient:
         self._http = http
 
     async def _get_json(self, path: str) -> Any:
+        started = time.monotonic()
+        outcome: UpstreamOutcome = "unexpected_error"
         try:
             response = await self._http.get(path)
             if response.status_code == 404:
+                outcome = "not_found"
                 raise SleeperNotFoundError(f"Sleeper resource not found: {path}")
             response.raise_for_status()
-            return response.json()
+            payload = response.json()
+            outcome = "ok"
+            return payload
+        except asyncio.CancelledError:
+            outcome = "cancelled"
+            raise
         except (httpx.TimeoutException, httpx.NetworkError) as exc:
+            outcome = "network_error"
             raise SleeperUnavailableError("Sleeper is temporarily unavailable") from exc
         except httpx.HTTPStatusError as exc:
+            outcome = "rate_limited" if exc.response.status_code == 429 else "http_error"
             raise SleeperUnavailableError(
                 f"Sleeper returned HTTP {exc.response.status_code}"
             ) from exc
         except ValueError as exc:
+            outcome = "invalid_json"
             raise SleeperPayloadError("Sleeper returned invalid JSON") from exc
+        finally:
+            telemetry.upstream(outcome, time.monotonic() - started)
 
     @staticmethod
     def _one(model: type[T], payload: Any) -> T:
@@ -113,6 +127,7 @@ class SleeperClient:
             async with _player_cache_lock:
                 now = time.monotonic()
                 if _player_cache is None or now - _player_cache[0] >= PLAYER_CACHE_SECONDS:
+                    telemetry.cache("player_catalog", "miss")
                     payload = await self._get_json("/players/nfl")
                     if not isinstance(payload, dict):
                         raise SleeperPayloadError("Unexpected Sleeper player response")
@@ -126,6 +141,10 @@ class SleeperClient:
                     except ValidationError as exc:
                         raise SleeperPayloadError("Unexpected Sleeper player response") from exc
                     _player_cache = (now, players)
+                else:
+                    telemetry.cache("player_catalog", "coalesced")
+        else:
+            telemetry.cache("player_catalog", "hit")
         catalog = _player_cache[1]
         return (
             catalog
@@ -141,12 +160,15 @@ class SleeperClient:
         now = time.monotonic()
         cached = _defense_stats_cache.get(cache_key)
         if cached is not None and now - cached[0] < PLAYER_CACHE_SECONDS:
+            telemetry.cache("defense_statistics", "hit")
             return cached[1]
         async with _defense_stats_cache_lock:
             now = time.monotonic()
             cached = _defense_stats_cache.get(cache_key)
             if cached is not None and now - cached[0] < PLAYER_CACHE_SECONDS:
+                telemetry.cache("defense_statistics", "coalesced")
                 return cached[1]
+            telemetry.cache("defense_statistics", "miss")
             period = f"/{week}" if week is not None else ""
             payload = await self._get_json(
                 f"https://api.sleeper.com/stats/nfl/{season}{period}"

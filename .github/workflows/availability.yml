@@ -1,0 +1,29 @@
+name: Optional availability monitoring
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 * * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fourthdahn-availability
+  cancel-in-progress: false
+
+jobs:
+  health:
+    # No runner time or network requests until an operator chooses the target.
+    if: ${{ vars.FOURTHDAHN_HEALTH_URL != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Check deployed liveness
+        working-directory: apps/api
+        env:
+          FOURTHDAHN_HEALTH_URL: ${{ vars.FOURTHDAHN_HEALTH_URL }}
+        run: python3 -m app.ops.health_probe

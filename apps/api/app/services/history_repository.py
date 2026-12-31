@@ -7,6 +7,7 @@ from time import monotonic
 from pydantic import ValidationError
 
 from app.core.config import get_settings
+from app.core.telemetry import telemetry
 from app.integrations.sleeper.client import SleeperClient
 from app.integrations.sleeper.models import (
     SleeperBracketMatch,
@@ -95,6 +96,7 @@ class LeagueHistoryRepository:
     async def load(self, league_id: str) -> LeagueHistorySnapshot:
         cached = _cached_snapshot(league_id)
         if cached is not None:
+            telemetry.cache("history_memory", "hit")
             return cached
         pending = _locks.setdefault(league_id, _PendingLoad(asyncio.Lock()))
         pending.users += 1
@@ -102,7 +104,9 @@ class LeagueHistoryRepository:
             async with pending.lock:
                 cached = _cached_snapshot(league_id)
                 if cached is not None:
+                    telemetry.cache("history_memory", "coalesced")
                     return cached
+                telemetry.cache("history_memory", "miss")
                 snapshot = await self._compile(league_id)
                 _cache[league_id] = (monotonic(), snapshot)
                 _cache.move_to_end(league_id)
@@ -143,6 +147,7 @@ class LeagueHistoryRepository:
                 try:
                     document = ArchivedSeasonDocument.model_validate_json(payload)
                     if document.league.league_id == league_id and document.league.status == "complete":
+                        telemetry.cache("history_archive", "hit")
                         return HistorySeasonSnapshot(
                             league=document.league,
                             rosters=document.rosters,
@@ -161,6 +166,9 @@ class LeagueHistoryRepository:
                         )
                 except ValidationError:
                     logger.warning("Archived history cache document invalid")
+                telemetry.cache("history_archive", "invalid")
+            else:
+                telemetry.cache("history_archive", "miss")
         season = await self._compile_season(league_id)
         if archived and self._archive is not None and season.league.status == "complete":
             document = ArchivedSeasonDocument(
