@@ -1,6 +1,6 @@
 import asyncio
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 import polars as pl
@@ -18,7 +18,6 @@ from app.domain.models import (
 )
 from app.integrations.sleeper.client import SleeperClient
 from app.repositories import NflStatsRepository
-
 
 logger = logging.getLogger(__name__)
 
@@ -707,8 +706,9 @@ async def _load_ranking_rows() -> list[dict[str, Any]]:
                 ],
             )
             _ranking_rows = frame.to_dicts()
-        except Exception:
+        except Exception as exc:
             # Rankings enrich the experience but must never make historical statistics fail.
+            logger.warning("Optional ranking data unavailable", exc_info=exc)
             _ranking_rows = []
     return _ranking_rows
 
@@ -727,7 +727,7 @@ def build_defense_game_rows(pbp_rows: list[dict[str, Any]]) -> list[dict[str, An
             continue
         final_home = int(max(_number(row.get("total_home_score")) for row in rows))
         final_away = int(max(_number(row.get("total_away_score")) for row in rows))
-        metrics = {
+        metrics: dict[str, dict[str, float]] = {
             home: {"points_allowed": final_away},
             away: {"points_allowed": final_home},
         }
@@ -1032,7 +1032,7 @@ class LeagueScoringAuditService:
                 points=[],
                 source=SourceMetadata(
                     provider="nflverse + sleeper scoring settings",
-                    retrieved_at=datetime.now(timezone.utc),
+                    retrieved_at=datetime.now(UTC),
                 ),
             )
 
@@ -1117,7 +1117,7 @@ class LeagueScoringAuditService:
             points=points,
             source=SourceMetadata(
                 provider="nflverse + sleeper scoring settings",
-                retrieved_at=datetime.now(timezone.utc),
+                retrieved_at=datetime.now(UTC),
             ),
         )
 
@@ -1217,9 +1217,9 @@ class LeagueScoringAuditService:
         }
         sleeper_id_by_gsis = {mapped[0]: sleeper_id for sleeper_id, mapped in id_map.items()}
         candidate_ids = set(player_ids)
-        for gsis_id, rows in stats_by_player.items():
+        for stat_gsis_id, rows in stats_by_player.items():
             if rows and str(rows[0].get("position") or "") in eligible_positions:
-                sleeper_id = sleeper_id_by_gsis.get(gsis_id)
+                sleeper_id = sleeper_id_by_gsis.get(stat_gsis_id)
                 if sleeper_id:
                     candidate_ids.add(sleeper_id)
         candidate_ids.update(defense_by_team)
@@ -1236,7 +1236,7 @@ class LeagueScoringAuditService:
             games = len({str(row.get("game_id")) for row in rows if row.get("game_id")})
             sleeper_player = sleeper_players.get(player_id)
             player_name = (
-                DEFENSE_NAMES.get(player_id)
+                DEFENSE_NAMES.get(player_id, player_id)
                 if is_defense
                 else sleeper_player.full_name
                 if sleeper_player and sleeper_player.full_name
@@ -1303,6 +1303,7 @@ class LeagueScoringAuditService:
             ),
             players=results,
             source=SourceMetadata(
-                provider="nflverse + sleeper", retrieved_at=datetime.now(timezone.utc)
+                provider="nflverse + sleeper", retrieved_at=datetime.now(UTC)
             ),
         )
+

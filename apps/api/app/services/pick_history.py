@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from app.domain.models import DraftPick, PickHistory, PickTransfer, TradeSide
 from app.integrations.sleeper.client import SleeperClient
@@ -71,7 +71,7 @@ class PickHistoryService:
                     PickTransfer(
                         transaction_id=transaction.transaction_id,
                         league_season=history_season.league.season,
-                        created_at=datetime.fromtimestamp(transaction.created / 1000, timezone.utc),
+                        created_at=datetime.fromtimestamp(transaction.created / 1000, UTC),
                         from_roster_id=matching.previous_owner_id,
                         from_manager_name=history_season.roster_names.get(
                             matching.previous_owner_id, f"Team {matching.previous_owner_id}"
@@ -113,3 +113,4 @@ class PickHistoryService:
                 for player_id, player in historical_players.items()
             },
         )
+

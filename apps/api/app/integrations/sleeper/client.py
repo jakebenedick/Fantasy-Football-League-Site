@@ -1,15 +1,17 @@
 import asyncio
 import time
 from typing import Any, TypeVar
+
 import httpx
 from pydantic import BaseModel, TypeAdapter, ValidationError
+
 from app.integrations.sleeper.models import (
+    SleeperBracketMatch,
+    SleeperDraft,
+    SleeperDraftPick,
     SleeperLeague,
     SleeperLeagueMember,
     SleeperMatchup,
-    SleeperDraft,
-    SleeperDraftPick,
-    SleeperBracketMatch,
     SleeperPlayer,
     SleeperRoster,
     SleeperTradedPick,
@@ -188,3 +190,4 @@ class SleeperClient:
             SleeperTransaction,
             await self._get_json(f"/league/{league_id}/transactions/{round_number}"),
         )
+

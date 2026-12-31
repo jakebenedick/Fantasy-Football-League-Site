@@ -1,4 +1,5 @@
 from datetime import datetime
+
 from pydantic import BaseModel, Field
 
 
@@ -346,3 +347,4 @@ class LeagueContext(BaseModel):
     rosters: list[FantasyRoster]
     players: dict[str, Player] = Field(default_factory=dict)
     source: SourceMetadata
+

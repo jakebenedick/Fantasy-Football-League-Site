@@ -4,6 +4,7 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+
 from app.api.routes import router
 
 app = FastAPI(title="FourthDahn API", version="0.1.0")
@@ -28,3 +29,4 @@ if static_dir is not None and static_dir.is_dir():
     # Registered last so API, health, and docs routes always win. In production
     # FastAPI serves the exported Next.js application without a second runtime.
     app.mount("/", StaticFiles(directory=static_dir, html=True), name="web")
+
