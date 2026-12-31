@@ -28,10 +28,11 @@ export default function PrivacyPolicy() {
         <p>
           FourthDahn is a prototype that organizes information already
           available through Sleeper&apos;s public API. It does not ask for your
-          Sleeper password, modify your league, or maintain a persistent
-          database of Sleeper users, leagues, rosters, or transactions.
+          Sleeper password or modify your league. Public league information
+          is processed on demand, with an optional temporary archived-season
+          cache described below.
         </p>
-        <small>Effective September 22, 2026</small>
+        <small>Updated December 31, 2026</small>
       </header>
 
       <div className="privacy-summary">
@@ -45,8 +46,8 @@ export default function PrivacyPolicy() {
         <article>
           <b aria-hidden="true">✓</b>
           <div>
-            <strong>No persistent league database</strong>
-            <span>Public league data is processed on demand.</span>
+            <strong>Limited league-data caching</strong>
+            <span>Public league data is processed on demand; completed seasons may be temporarily cached.</span>
           </div>
         </article>
         <article>
@@ -161,8 +162,9 @@ export default function PrivacyPolicy() {
               <span role="cell">
                 Rosters, transactions, drafts, scores, standings, and league
                 settings are processed to display league features and generate
-                requested statistical or AI-assisted insights. FourthDahn
-                does not maintain a persistent league database.
+                requested statistical or AI-assisted insights. If enabled,
+                the archived-season cache temporarily stores selected public
+                completed-season data to reduce repeated processing.
               </span>
             </div>
             <div className="privacy-data-row" role="row">
@@ -196,12 +198,24 @@ export default function PrivacyPolicy() {
         <section>
           <h2>5. Storage and retention</h2>
           <p>
-            FourthDahn does not maintain a persistent application database
-            containing Sleeper usernames, league data, roster data, or
-            transaction history. Public API responses may be held temporarily
-            in server memory to improve performance and reduce repeated calls
-            to Sleeper. These temporary caches expire and are cleared when the
-            application process restarts.
+            Public API responses may be held temporarily in server memory to
+            improve performance and reduce repeated calls to Sleeper.
+            These memory caches expire and are cleared when the application
+            process restarts. FourthDahn does not maintain Sleeper login
+            credentials or a permanent account profile.
+          </p>
+          <p>
+            An optional server-side archived-season cache, disabled by default,
+            can store normalized public data for completed seasons linked to
+            a requested league. This includes league settings, public manager
+            identifiers and team names, rosters, matchups, transactions and
+            draft history. The cache expires after 24 hours, with up to another
+            five minutes in the memory history cache. Expired database entries
+            are removed during cache activity and hourly maintenance while the
+            service is running. If the service is suspended, physical deletion
+            may be delayed until maintenance resumes. Cache entries are also
+            capped in number and size. Data is used solely to serve requested
+            features, not for advertising or model training.
           </p>
           <p>
             Your light or dark appearance preference is stored locally in your
@@ -297,9 +311,11 @@ export default function PrivacyPolicy() {
           <p>
             You can stop using the application at any time. Because the
             prototype does not maintain persistent Sleeper profiles, there is
-            no stored league account to delete from FourthDahn. You can
-            clear the local appearance preference through your browser&apos;s site
-            data controls.
+            no stored league account to delete from FourthDahn. If the optional
+            archive is enabled, you can contact the prototype owner to request
+            removal of a cached season. Public information may be retrieved
+            again when a league is requested. You can clear local preferences
+            through your browser&apos;s site data controls.
           </p>
         </section>
 

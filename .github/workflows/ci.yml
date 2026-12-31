@@ -19,7 +19,7 @@ concurrency:
 jobs:
   api:
     name: API checks
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     defaults:
       run:
@@ -56,6 +56,16 @@ jobs:
           SLEEPER_BASE_URL: https://example.invalid/v1
           DATABASE_URL: ''
         run: python -m pytest -q
+      - name: Start disposable PostgreSQL for archive integration
+        run: |
+          sudo systemctl start postgresql.service
+          sudo -u postgres createuser "$(whoami)"
+          sudo -u postgres createdb --owner="$(whoami)" fourthdahn_cache_test
+      - name: Archived history PostgreSQL integration
+        env:
+          DATABASE_URL: ''
+          FOURTHDAHN_TEST_DATABASE_URL: 'dbname=fourthdahn_cache_test host=/var/run/postgresql'
+        run: python -m pytest -q tests/test_archived_history_postgres.py
 
   web:
     name: Web checks and production build

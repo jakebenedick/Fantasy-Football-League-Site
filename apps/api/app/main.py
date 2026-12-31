@@ -1,4 +1,7 @@
+import asyncio
 import os
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -8,9 +11,34 @@ from fastapi.staticfiles import StaticFiles
 from app.api.routes import router
 from app.core.config import get_settings
 from app.core.request_limits import ApiRequestLimits
+from app.repositories.archived_history import ArchivedHistoryStore
 
-app = FastAPI(title="FourthDahn API", version="0.1.0")
 settings = get_settings()
+
+
+async def _maintain_archive(database_url: str) -> None:
+    while True:
+        await ArchivedHistoryStore(database_url).purge_expired()
+        await asyncio.sleep(3600)
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    maintenance = (
+        asyncio.create_task(_maintain_archive(settings.database_url))
+        if settings.archived_history_cache_enabled and settings.database_url
+        else None
+    )
+    try:
+        yield
+    finally:
+        if maintenance is not None:
+            maintenance.cancel()
+            with suppress(asyncio.CancelledError):
+                await maintenance
+
+
+app = FastAPI(title="FourthDahn API", version="0.1.0", lifespan=lifespan)
 app.add_middleware(
     ApiRequestLimits,
     global_per_minute=settings.api_global_requests_per_minute,
