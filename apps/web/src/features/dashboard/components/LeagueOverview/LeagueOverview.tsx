@@ -91,7 +91,7 @@ export function LeagueOverview({
     );
     return nameMatches.length === 1 ? nameMatches[0] : undefined;
   };
-  const HotNotCard = ({
+  const renderHotNotCard = ({
     label,
     hotTeam,
     coldTeam,
@@ -108,7 +108,7 @@ export function LeagueOverview({
     hotDetail?: string;
     coldDetail?: string;
   }) => {
-    const Side = ({
+    const renderSide = ({
       team,
       value,
       detail,
@@ -152,18 +152,8 @@ export function LeagueOverview({
           <small>Most vs. least</small>
         </header>
         <div className="hot-not-comparison">
-          <Side
-            team={hotTeam}
-            value={hotValue}
-            detail={hotDetail}
-            temperature="hot"
-          />
-          <Side
-            team={coldTeam}
-            value={coldValue}
-            detail={coldDetail}
-            temperature="cold"
-          />
+          {renderSide({ team: hotTeam, value: hotValue, detail: hotDetail, temperature: "hot" })}
+          {renderSide({ team: coldTeam, value: coldValue, detail: coldDetail, temperature: "cold" })}
         </div>
       </article>
     );
@@ -171,52 +161,46 @@ export function LeagueOverview({
   return (
     <section className="activity-dashboard">
       <div className="hot-not-grid">
-        <HotNotCard
-          label="Trades"
-          hotTeam={byTrades[0]}
-          coldTeam={leastTrades[0]}
-          hotValue={`${byTrades[0]?.trades ?? 0}`}
-          coldValue={`${leastTrades[0]?.trades ?? 0}`}
-          hotDetail="completed trades"
-          coldDetail="completed trades"
-        />
-        <HotNotCard
-          label="Transactions"
-          hotTeam={byTransactions[0]}
-          coldTeam={leastTransactions[0]}
-          hotValue={`${byTransactions[0]?.transactions ?? 0}`}
-          coldValue={`${leastTransactions[0]?.transactions ?? 0}`}
-          hotDetail="completed moves"
-          coldDetail="completed moves"
-        />
-        <HotNotCard
-          label="All-time points"
-          hotTeam={byAllTimePoints[0]}
-          coldTeam={byAllTimePoints.at(-1)}
-          hotValue={(byAllTimePoints[0]?.all_time_points ?? 0).toLocaleString()}
-          coldValue={(
-            byAllTimePoints.at(-1)?.all_time_points ?? 0
-          ).toLocaleString()}
-          hotDetail="dynasty total"
-          coldDetail="dynasty total"
-        />
-        <HotNotCard
-          label="Weekly score"
-          hotTeam={byHighestWeek[0]}
-          coldTeam={byLowestWeek[0]}
-          hotValue={byHighestWeek[0]?.highest_weekly_score?.toFixed(2) ?? "—"}
-          coldValue={byLowestWeek[0]?.lowest_weekly_score?.toFixed(2) ?? "—"}
-          hotDetail={
-            byHighestWeek[0]
-              ? `${byHighestWeek[0].highest_weekly_season} · Week ${byHighestWeek[0].highest_weekly_week}`
-              : undefined
-          }
-          coldDetail={
-            byLowestWeek[0]
-              ? `${byLowestWeek[0].lowest_weekly_season} · Week ${byLowestWeek[0].lowest_weekly_week}`
-              : undefined
-          }
-        />
+        {renderHotNotCard({
+          label: "Trades",
+          hotTeam: byTrades[0],
+          coldTeam: leastTrades[0],
+          hotValue: `${byTrades[0]?.trades ?? 0}`,
+          coldValue: `${leastTrades[0]?.trades ?? 0}`,
+          hotDetail: "completed trades",
+          coldDetail: "completed trades",
+        })}
+        {renderHotNotCard({
+          label: "Transactions",
+          hotTeam: byTransactions[0],
+          coldTeam: leastTransactions[0],
+          hotValue: `${byTransactions[0]?.transactions ?? 0}`,
+          coldValue: `${leastTransactions[0]?.transactions ?? 0}`,
+          hotDetail: "completed moves",
+          coldDetail: "completed moves",
+        })}
+        {renderHotNotCard({
+          label: "All-time points",
+          hotTeam: byAllTimePoints[0],
+          coldTeam: byAllTimePoints.at(-1),
+          hotValue: (byAllTimePoints[0]?.all_time_points ?? 0).toLocaleString(),
+          coldValue: (byAllTimePoints.at(-1)?.all_time_points ?? 0).toLocaleString(),
+          hotDetail: "dynasty total",
+          coldDetail: "dynasty total",
+        })}
+        {renderHotNotCard({
+          label: "Weekly score",
+          hotTeam: byHighestWeek[0],
+          coldTeam: byLowestWeek[0],
+          hotValue: byHighestWeek[0]?.highest_weekly_score?.toFixed(2) ?? "—",
+          coldValue: byLowestWeek[0]?.lowest_weekly_score?.toFixed(2) ?? "—",
+          hotDetail: byHighestWeek[0]
+            ? `${byHighestWeek[0].highest_weekly_season} · Week ${byHighestWeek[0].highest_weekly_week}`
+            : undefined,
+          coldDetail: byLowestWeek[0]
+            ? `${byLowestWeek[0].lowest_weekly_season} · Week ${byLowestWeek[0].lowest_weekly_week}`
+            : undefined,
+        })}
       </div>
       <div className="activity-grid">
         <section className="panel">

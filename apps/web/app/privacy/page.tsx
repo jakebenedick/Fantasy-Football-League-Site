@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 export const metadata: Metadata = {
   title: "Privacy Policy",
@@ -17,9 +18,9 @@ export const metadata: Metadata = {
 export default function PrivacyPolicy() {
   return (
     <main className="privacy-shell">
-      <a className="privacy-back" href="/">
+      <Link className="privacy-back" href="/">
         ← Back to FourthDahn
-      </a>
+      </Link>
 
       <header className="privacy-hero">
         <span>Privacy &amp; data use</span>
