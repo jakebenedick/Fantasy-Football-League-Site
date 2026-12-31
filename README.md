@@ -140,6 +140,9 @@ operation, add shared edge/gateway quotas, metrics and a coordinated upstream li
 
 League history retains at most 16 cached snapshots for five minutes. In-progress loads
 for the same league share a lock, and locks are reclaimed when no caller remains.
+An optional PostgreSQL archived-season cache can reuse normalized completed linked
+seasons across process restarts. It is off by default. See [archive operation and
+activation requirements](docs/archived-history-cache.md).
 The unauthenticated /api/v1/sleeper/nfl-statistics/warm route has been removed; stats
 imports currently occur through existing bounded analysis reads. Reintroduce prewarming
 only through an authenticated internal job with licensing, scheduling, and resource

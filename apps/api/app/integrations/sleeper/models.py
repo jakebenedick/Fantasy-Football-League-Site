@@ -96,7 +96,7 @@ class SleeperBracketMatch(SleeperModel):
     r: int
     m: int
     w: int | None = None
-    loser: int | None = Field(default=None, validation_alias="l")
+    loser: int | None = Field(default=None, validation_alias="l", serialization_alias="l")
     p: int | None = None
     t1: int | None = None
     t2: int | None = None
@@ -114,3 +114,4 @@ class SleeperPlayer(SleeperModel):
     injury_status: str | None = None
     number: int | str | None = None
     age: int | str | None = None
+
