@@ -1,7 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- Sleeper avatar thumbnails are already CDN-sized. */
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { AppFooter } from "@/components/layout/AppFooter";
 import { AppHeader } from "@/components/layout/AppHeader";
 import {
@@ -17,7 +17,6 @@ import {
   saveLeague,
   type League,
 } from "@/features/onboarding";
-import type { ScoringAudit } from "@/features/statistics";
 import { useTheme } from "@/hooks";
 import { getJson } from "@/services";
 
@@ -31,10 +30,8 @@ export default function Home() {
   const [season, setSeason] = useState(new Date().getFullYear());
   const [leagues, setLeagues] = useState<League[]>([]);
   const [context, setContext] = useState<Context | null>(null);
-  const [preloadedStatistics, setPreloadedStatistics] =
-    useState<ScoringAudit | null>(null);
   const [selectedLeague, setSelectedLeague] = useState<League | null>(null);
-  const [loadingStep, setLoadingStep] = useState(1);
+  const leagueRequest = useRef(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [rememberLeague, setRememberLeague] = useState(false);
@@ -69,9 +66,8 @@ export default function Home() {
     persistOnDevice: boolean
   ) {
     setSelectedLeague(league);
-    setPreloadedStatistics(null);
     setStage("loading");
-    setLoadingStep(1);
+    const request = ++leagueRequest.current;
     setLoading(true);
     setError("");
     try {
@@ -80,23 +76,10 @@ export default function Home() {
           league.league_id
         }`
       );
+      if (request !== leagueRequest.current) return;
+      // The core league context is enough to enter the dashboard; history and
+      // statistics use their own loading states instead of blocking onboarding.
       setContext(nextContext);
-      setLoadingStep(4);
-
-      // Statistics are part of league setup, not a deferred enhancement. Keep
-      // the setup screen active until the default view is ready so users never
-      // have to wait through a second loading cycle after opening the dashboard.
-      const defaultStatsSeason = Math.max(1999, Number(league.season) - 1);
-      const nextStatistics = await getJson<ScoringAudit>(
-        `/api/v1/sleeper/leagues/${league.league_id}/statistics?season=${defaultStatsSeason}`
-      );
-      setPreloadedStatistics(nextStatistics);
-      // On PostgreSQL-backed deployments this imports each public nflverse
-      // season once. Later player-card requests become indexed database reads.
-      await getJson<{ database_configured: boolean; seasons: number[] }>(
-        `/api/v1/sleeper/nfl-statistics/warm?start_season=2008&end_season=${defaultStatsSeason}`
-      );
-      setLoadingStep(5);
       setStage("dashboard");
       if (persistOnDevice) {
         saveLeague(lookupUsername, league.league_id, Number(league.season));
@@ -106,12 +89,13 @@ export default function Home() {
         setHasSavedLeague(false);
       }
     } catch (e) {
+      if (request !== leagueRequest.current) return;
       setStage("leagues");
       setError(
         e instanceof Error ? e.message : "Unable to import this league."
       );
     } finally {
-      setLoading(false);
+      if (request === leagueRequest.current) setLoading(false);
     }
   }
 
@@ -171,12 +155,20 @@ export default function Home() {
     if (context) await openLeague(context.league);
   }
   function reset() {
+    leagueRequest.current += 1;
+    setLoading(false);
     setStage("welcome");
     setContext(null);
-    setPreloadedStatistics(null);
     setSelectedLeague(null);
     setLeagues([]);
     setError("");
+  }
+
+  function switchLeague() {
+    leagueRequest.current += 1;
+    setLoading(false);
+    setError("");
+    setStage("leagues");
   }
 
   function forgetSavedLeague() {
@@ -193,13 +185,13 @@ export default function Home() {
       <AppHeader
         theme={theme}
         activeUsername={activeUsername}
-        selectedLeagueName={(context?.league ?? selectedLeague)?.name}
+        selectedLeagueName={(stage === "loading" ? selectedLeague : context?.league ?? selectedLeague)?.name}
         showAccountContext={stage !== "welcome"}
         canSwitchLeague={leagues.length > 0}
         hasSavedLeague={hasSavedLeague}
         onThemeChange={chooseTheme}
         onReset={reset}
-        onSwitchLeague={() => setStage("leagues")}
+        onSwitchLeague={switchLeague}
         onForgetSavedLeague={forgetSavedLeague}
       />
       <main className={`main ${stage === "welcome" ? "centered" : ""}`}>
@@ -228,16 +220,17 @@ export default function Home() {
           />
         )}
         {stage === "loading" && selectedLeague && (
-          <LeagueLoadingScreen league={selectedLeague} activeStep={loadingStep} />
+          <LeagueLoadingScreen league={selectedLeague} />
         )}
         {stage === "dashboard" && context && (
           <LeagueDashboard
+            key={context.league.league_id}
             context={context}
             loading={loading}
             error={error}
-            preloadedStatistics={preloadedStatistics}
+            preloadedStatistics={null}
             refresh={refresh}
-            changeLeague={() => setStage("leagues")}
+            changeLeague={switchLeague}
           />
         )}
       </main>

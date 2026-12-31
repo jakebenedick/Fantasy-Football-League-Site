@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element -- Sleeper team avatars are CDN-sized. */
 import { useState } from "react";
+import { LoadingSkeleton } from "@/components/ui/LoadingSkeleton";
 import { useAutoAnimate } from "@formkit/auto-animate/react";
 import type { LeagueHistory } from "../../types";
 import { colorFor, ordinal } from "../../utils";
@@ -8,6 +9,7 @@ import type { LeagueHistoryViewProps } from "./types";
 export function LeagueHistoryView({
   history,
   loading,
+  error,
 }: LeagueHistoryViewProps) {
   const [open, setOpen] = useState(false);
   const [animationParent] = useAutoAnimate<HTMLElement>();
@@ -29,10 +31,11 @@ export function LeagueHistoryView({
       {open && (
         <div className="archive-expanded">
           {loading ? (
-            <div className="empty archive-loading">
-              <span className="spinner dark" />
-              <h2>Loading league history…</h2>
-            </div>
+            <LoadingSkeleton variant="history" label="Loading league history" />
+          ) : error ? (
+            <div className="alert" role="alert">League history is unavailable. Refresh data to try again.</div>
+          ) : !history?.seasons.length ? (
+            <p className="loading-copy">No prior league seasons were found.</p>
           ) : (
             <>
               {history && <FinishTrends history={history} />}

@@ -9,6 +9,7 @@ export type PlayerStatisticsCardProps = {
   tab: "statistics" | "transactions";
   onTabChange: (tab: "statistics" | "transactions") => void;
   history: PlayerHistory | null;
+  historyError?: boolean;
   availableSeasons?: number[];
   selectedSeason?: number;
   seasonLoading?: boolean;

@@ -21,49 +21,49 @@ export function useLeagueDashboardData({
   isMyTeam,
   view,
 }: DashboardDataOptions) {
-  const [activity, setActivity] = useState<LeagueActivity | null>(null);
-  const [activityLoading, setActivityLoading] = useState(false);
-  const [leagueHistory, setLeagueHistory] = useState<LeagueHistory | null>(null);
-  const [leagueHistoryLoading, setLeagueHistoryLoading] = useState(false);
-  const [teamHistory, setTeamHistory] = useState<TeamHistory | null>(null);
-  const [teamHistoryLoading, setTeamHistoryLoading] = useState(false);
+  type Result<T> = { key: string; value: T | null; error: boolean };
+  const [activityResult, setActivityResult] = useState<Result<LeagueActivity> | null>(null);
+  const [historyResult, setHistoryResult] = useState<Result<LeagueHistory> | null>(null);
+  const [teamResult, setTeamResult] = useState<Result<TeamHistory> | null>(null);
+  const teamKey = view === "teams" && rosterOwnerId && !isMyTeam
+    ? JSON.stringify([leagueId, rosterOwnerId, selectedUserId])
+    : null;
+
+  // Keyed results avoid an empty-state flash or stale data when switching leagues.
+  const activity = activityResult?.key === leagueId ? activityResult.value : null;
+  const activityLoading = activityResult?.key !== leagueId;
+  const leagueHistory = historyResult?.key === leagueId ? historyResult.value : null;
+  const leagueHistoryLoading = historyResult?.key !== leagueId;
+  const leagueHistoryError = historyResult?.key === leagueId && historyResult.error;
+  const teamHistory = teamKey && teamResult?.key === teamKey ? teamResult.value : null;
+  const teamHistoryLoading = Boolean(teamKey && teamResult?.key !== teamKey);
+  const teamHistoryError = Boolean(teamKey && teamResult?.key === teamKey && teamResult.error);
 
   useEffect(() => {
     let active = true;
-    setLeagueHistory(null);
-    setLeagueHistoryLoading(true);
     getLeagueHistory(leagueId)
-      .then((value) => active && setLeagueHistory(value))
-      .finally(() => active && setLeagueHistoryLoading(false));
+      .then((value) => { if (active) setHistoryResult({ key: leagueId, value, error: false }); })
+      .catch(() => { if (active) setHistoryResult({ key: leagueId, value: null, error: true }); });
+    return () => { active = false; };
+  }, [leagueId]);
+
+  // Started once on entering the league; preserved across navigation.
+  useEffect(() => {
+    let active = true;
+    getLeagueActivity(leagueId)
+      .then((value) => { if (active) setActivityResult({ key: leagueId, value, error: false }); })
+      .catch(() => { if (active) setActivityResult({ key: leagueId, value: null, error: true }); });
     return () => { active = false; };
   }, [leagueId]);
 
   useEffect(() => {
-    if (view !== "overview") return;
+    if (!teamKey || !rosterOwnerId) return;
     let active = true;
-    setActivity(null);
-    setActivityLoading(true);
-    getLeagueActivity(leagueId)
-      .then((value) => active && setActivity(value))
-      .finally(() => active && setActivityLoading(false));
-    return () => { active = false; };
-  }, [leagueId, view]);
-
-  useEffect(() => {
-    if (!rosterOwnerId || isMyTeam) {
-      setTeamHistory(null);
-      setTeamHistoryLoading(false);
-      return;
-    }
-    let active = true;
-    setTeamHistory(null);
-    setTeamHistoryLoading(true);
     getTeamHistory(leagueId, rosterOwnerId, selectedUserId)
-      .then((value) => active && setTeamHistory(value))
-      .catch(() => active && setTeamHistory(null))
-      .finally(() => active && setTeamHistoryLoading(false));
+      .then((value) => { if (active) setTeamResult({ key: teamKey, value, error: false }); })
+      .catch(() => { if (active) setTeamResult({ key: teamKey, value: null, error: true }); });
     return () => { active = false; };
-  }, [isMyTeam, leagueId, rosterOwnerId, selectedUserId]);
+  }, [leagueId, rosterOwnerId, selectedUserId, teamKey]);
 
   const reigningChampion = useMemo(
     () => leagueHistory?.seasons
@@ -101,8 +101,10 @@ export function useLeagueDashboardData({
     activityLoading,
     leagueHistory,
     leagueHistoryLoading,
+    leagueHistoryError,
     teamHistory,
     teamHistoryLoading,
+    teamHistoryError,
     reigningChampion,
     championActivity,
   };

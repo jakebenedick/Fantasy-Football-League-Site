@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { LoadingSkeleton } from "@/components/ui/LoadingSkeleton";
+import { useRef, useState } from "react";
 import { useAutoAnimate } from "@formkit/auto-animate/react";
 import { TEAM_COLORS, teamLabel } from "@/features/dashboard";
 import { TradeComparison, type PickHistory } from "@/features/transactions";
@@ -125,6 +126,8 @@ export function DynastyAssets({
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [selected, setSelected] = useState<PickHistory | null>(null);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(false);
+  const requestId = useRef(0);
   const [boardOpen, setBoardOpen] = useState(false);
   const [panelAnimationParent] = useAutoAnimate<HTMLElement>();
   const [pickAnimationParent] = useAutoAnimate<HTMLDivElement>();
@@ -132,7 +135,10 @@ export function DynastyAssets({
     `${pick.season}-${pick.round}-${pick.original_roster_id}`;
   async function inspect(pick: DraftPick) {
     const key = keyFor(pick);
+    const request = ++requestId.current;
+    setError(false);
     if (selectedKey === key) {
+      setLoading(false);
       setSelectedKey(null);
       setSelected(null);
       return;
@@ -141,13 +147,14 @@ export function DynastyAssets({
     setLoading(true);
     setSelected(null);
     try {
-      setSelected(
-        await getJson<PickHistory>(
-          `/api/v1/sleeper/leagues/${leagueId}/pick-history?season=${pick.season}&round_number=${pick.round}&original_roster_id=${pick.original_roster_id}`
-        )
+      const value = await getJson<PickHistory>(
+        `/api/v1/sleeper/leagues/${leagueId}/pick-history?season=${pick.season}&round_number=${pick.round}&original_roster_id=${pick.original_roster_id}`
       );
+      if (request === requestId.current) setSelected(value);
+    } catch {
+      if (request === requestId.current) setError(true);
     } finally {
-      setLoading(false);
+      if (request === requestId.current) setLoading(false);
     }
   }
   return (
@@ -184,8 +191,9 @@ export function DynastyAssets({
                 </small>
               </button>
               {expanded && loading && (
-                <p className="loading-copy">Tracing pick history…</p>
+                <LoadingSkeleton variant="rows" label="Tracing pick history" rows={3} />
               )}
+              {expanded && error && <p className="loading-copy" role="alert">Pick history unavailable. Close and reopen to retry.</p>}
               {expanded && selected && (
                 <div className="pick-history">
                   <div className="lineage-head">

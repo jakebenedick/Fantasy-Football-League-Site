@@ -1,0 +1,50 @@
+/* Neutral layout placeholders use the existing theme tokens, rather than fake data. */
+.fd-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.fd-skeleton-region { min-width: 0; width: 100%; }
+.fd-skeleton-content { display: grid; gap: 12px; min-width: 0; }
+.fd-skeleton-block { display: block; flex-shrink: 0; max-width: 100%; border-radius: 6px; background: var(--line); animation: fd-skeleton-pulse 1.65s ease-in-out infinite; }
+.fd-skeleton-round { border-radius: 50%; }
+@keyframes fd-skeleton-pulse { 0%, 100% { opacity: .95; } 50% { opacity: .46; } }
+.fd-skeleton-stack { min-width: 0; display: grid; gap: 7px; }
+.fd-skeleton-heading { margin-bottom: 14px; }
+.fd-skeleton-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; min-height: 46px; border-top: 1px solid var(--line); }
+.fd-skeleton-row .fd-skeleton-stack { flex: 1; }
+.fd-skeleton-comparison { display: grid; grid-template-columns: 1fr 1fr; }
+.fd-skeleton-comparison-side { min-width: 0; display: grid; justify-items: center; gap: 9px; padding: 13px 8px; border-top: 1px solid var(--line); }
+.fd-skeleton-comparison-side + .fd-skeleton-comparison-side { border-left: 1px solid var(--line); }
+.fd-skeleton-between { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.fd-skeleton-lineup { padding: 18px; min-width: 0; }
+.fd-skeleton-lineup + .fd-skeleton-lineup { border-left: 1px solid var(--line); }
+.fd-skeleton-filters { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px; }
+.fd-skeleton-stat-table { min-width: 670px; }
+.fd-skeleton-stat-row { display: grid; grid-template-columns: 38px minmax(180px, 2.2fr) repeat(5, minmax(48px,1fr)); align-items: center; gap: 12px; min-height: 66px; padding: 12px 18px; border-bottom: 1px solid var(--line); }
+.fd-skeleton-stat-row:first-child { min-height: 48px; }
+.fd-skeleton-name { display: flex; align-items: center; gap: 9px; }
+.fd-skeleton-name .fd-skeleton-stack { flex: 1; }
+.fd-skeleton-chart { min-width: 0; padding: 14px 8px; border: 1px solid var(--line); border-radius: 12px; }
+.fd-skeleton-chart-grid { display: flex; flex-direction: column; justify-content: space-between; height: 170px; padding: 5px 0; }
+.fd-skeleton-chart-grid > div { border-top: 1px dashed var(--line); }
+.fd-skeleton-axis { display: flex; justify-content: space-between; padding-top: 12px; }
+.fd-skeleton-trade { padding: 10px; border: 1px solid var(--line); border-radius: 9px; display: grid; gap: 9px; }
+.fd-skeleton-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.fd-skeleton-player { padding: 12px; border: 1px solid var(--line); border-radius: 12px; }
+.fd-skeleton-player .fd-skeleton-filters { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.fd-skeleton-shell .fd-skeleton-nav { min-height: 50px; display: flex; align-items: center; gap: 12px; overflow: hidden; }
+.fd-skeleton-shell .fd-skeleton-nav .fd-skeleton-block { flex: 1 1 0; }
+.fd-skeleton-shell .fd-skeleton-subtitle { margin-top: 10px; width: min(390px, 100%); }
+.fd-skeleton-shell .league-title-row > div { min-width: 0; }
+.fd-skeleton-shell .dashboard-head { min-height: 105px; }
+.fd-skeleton-shell .fd-skeleton-archive { margin-top: 15px; }
+.fd-skeleton-shell .fd-skeleton-archive .fd-skeleton-stack { width: min(300px,100%); }
+@media (max-width: 700px) {
+  .fd-skeleton-filters { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .fd-skeleton-lineup { padding: 10px; }
+}
+@media (max-width: 520px) {
+  .fd-skeleton-row { gap: 7px; }
+  .fd-skeleton-lineup + .fd-skeleton-lineup { border-left: 0; border-top: 1px solid var(--line); }
+  .fd-skeleton-shell .fd-skeleton-nav { gap: 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fd-skeleton-block { animation: none; }
+}

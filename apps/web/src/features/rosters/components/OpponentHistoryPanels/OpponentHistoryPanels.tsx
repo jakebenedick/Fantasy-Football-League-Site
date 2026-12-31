@@ -1,9 +1,11 @@
+import { LoadingSkeleton } from "@/components/ui/LoadingSkeleton";
 import { pickLabel } from "../../utils";
 import type { OpponentHistoryPanelsProps } from "./types";
 
 export function OpponentHistoryPanels({
   history,
   loading,
+  error,
   catalog,
 }: OpponentHistoryPanelsProps) {
   return (
@@ -12,7 +14,9 @@ export function OpponentHistoryPanels({
         <span className="eyebrow">Manager history</span>
         <h2>Previous seasons</h2>
         {loading ? (
-          <p className="loading-copy">Loading dynasty history…</p>
+          <LoadingSkeleton variant="rows" label="Loading dynasty history" rows={3} />
+        ) : error ? (
+          <p className="loading-copy" role="alert">Manager history unavailable.</p>
         ) : history?.seasons.length ? (
           <div className="history-list">
             {history.seasons.map((item) => (
@@ -37,7 +41,9 @@ export function OpponentHistoryPanels({
         <span className="eyebrow">Relationship</span>
         <h2>Trades with you</h2>
         {loading ? (
-          <p className="loading-copy">Checking transaction history…</p>
+          <LoadingSkeleton variant="trades" label="Checking transaction history" />
+        ) : error ? (
+          <p className="loading-copy" role="alert">Transaction history unavailable.</p>
         ) : history?.trades_with_selected_user.length ? (
           <div className="trade-list">
             {history.trades_with_selected_user.map((trade) => (

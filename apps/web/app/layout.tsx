@@ -21,6 +21,7 @@ import "./scoring.css";
 import "./loading.css";
 import "./branding.css";
 import "./matchups.css";
+import "./skeleton.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

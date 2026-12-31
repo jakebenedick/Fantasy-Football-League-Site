@@ -38,8 +38,10 @@ export function LeagueDashboard({
     activityLoading,
     leagueHistory,
     leagueHistoryLoading,
+    leagueHistoryError,
     teamHistory: history,
     teamHistoryLoading: historyLoading,
+    teamHistoryError: historyError,
     reigningChampion,
     championActivity,
   } = useLeagueDashboardData({
@@ -92,8 +94,8 @@ export function LeagueDashboard({
               <p className="league-summary">
                 {activity
                   ? `Live standings and dynasty activity from
-                       ${activity.seasons_scanned.sort()[0]} to the present.`
-                  : "Preparing live standings and league activity…"}
+                       ${[...activity.seasons_scanned].sort()[0] ?? context.league.season} to the present.`
+                  : activityLoading ? "Preparing league activity…" : "League activity unavailable. Refresh data to try again."}
               </p>
             </div>
           </div>
@@ -189,6 +191,7 @@ export function LeagueDashboard({
             <LeagueHistoryView
               history={leagueHistory}
               loading={leagueHistoryLoading}
+              error={leagueHistoryError}
             />
           </section>
         </>
@@ -465,6 +468,7 @@ export function LeagueDashboard({
               <OpponentHistoryPanels
                 history={history}
                 loading={historyLoading}
+                error={historyError}
                 catalog={context.players}
               />
             )}

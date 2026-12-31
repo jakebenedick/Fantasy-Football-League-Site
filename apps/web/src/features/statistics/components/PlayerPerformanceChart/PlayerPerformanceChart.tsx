@@ -1,3 +1,4 @@
+import { LoadingSkeleton } from "@/components/ui/LoadingSkeleton";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAutoAnimate } from "@formkit/auto-animate/react";
 import {
@@ -164,7 +165,7 @@ export function PlayerPerformanceChart({
             </label>
           </div>
           {loading ? (
-            <div className="performance-chart-state">Loading chart data…</div>
+            <LoadingSkeleton variant="chart" label="Loading chart data" />
           ) : error ? (
             <div className="performance-chart-state error">{error}</div>
           ) : chartData.length ? (
