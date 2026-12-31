@@ -14,6 +14,7 @@ import {
 import { StatisticsView } from "@/features/statistics";
 import { MatchupsView } from "@/features/matchups";
 import { useLeagueDashboardData, type LeagueDashboardView } from "../../hooks";
+import { mergePlayerOrigins } from "../../utils/mergePlayerOrigins";
 import type { LeagueDashboardProps } from "./types";
 
 export function LeagueDashboard({
@@ -51,6 +52,10 @@ export function LeagueDashboard({
     isMyTeam,
     view,
   });
+  const catalog = useMemo(
+    () => mergePlayerOrigins(context, activity?.player_origins),
+    [context, activity?.player_origins]
+  );
   const starters = new Set(roster?.starters ?? []);
   const taxi = new Set(roster?.taxi ?? []);
   const reserve = new Set(roster?.reserve ?? []);
@@ -322,11 +327,16 @@ export function LeagueDashboard({
                     : "Live Sleeper player data"}
                 </span>
               </div>
+              {context.origins_included === false && !activity?.player_origins && (
+                <p className="data-note" role="status">
+                  {activityLoading ? "Checking original draft ownership…" : "Draft ownership unavailable. Refresh data to retry."}
+                </p>
+              )}
               <PlayerGroup
                 title="Starters"
                 group="starters"
                 playerIds={roster.starters}
-                catalog={context.players}
+                catalog={catalog}
                 filter={rosterSlotFilter}
                 accent
                 leagueId={context.league.league_id}
@@ -337,7 +347,7 @@ export function LeagueDashboard({
                 title="Bench"
                 group="bench"
                 playerIds={bench}
-                catalog={context.players}
+                catalog={catalog}
                 filter={rosterSlotFilter}
                 leagueId={context.league.league_id}
                 leagueSeason={Number(context.league.season)}
@@ -350,7 +360,7 @@ export function LeagueDashboard({
                   }`}
                   group="taxi"
                   playerIds={roster.taxi}
-                  catalog={context.players}
+                  catalog={catalog}
                   filter={rosterSlotFilter}
                   leagueId={context.league.league_id}
                   leagueSeason={Number(context.league.season)}
@@ -362,7 +372,7 @@ export function LeagueDashboard({
                   title="Injured reserve"
                   group="reserve"
                   playerIds={roster.reserve}
-                  catalog={context.players}
+                  catalog={catalog}
                   filter={rosterSlotFilter}
                   leagueId={context.league.league_id}
                   leagueSeason={Number(context.league.season)}
@@ -460,7 +470,7 @@ export function LeagueDashboard({
             <DynastyAssets
               picks={roster.draft_picks}
               leagueId={context.league.league_id}
-              catalog={context.players}
+              catalog={catalog}
               rosters={context.rosters}
               championOwnerId={reigningChampion?.team.owner_id}
             />
@@ -469,7 +479,7 @@ export function LeagueDashboard({
                 history={history}
                 loading={historyLoading}
                 error={historyError}
-                catalog={context.players}
+                catalog={catalog}
               />
             )}
           </div>

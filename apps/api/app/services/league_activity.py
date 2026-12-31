@@ -8,6 +8,7 @@ from app.domain.models import (
     LeagueActivityTrade,
     LeagueActivityTradeSide,
     LeagueTradePair,
+    PlayerOrigin,
 )
 from app.integrations.sleeper.client import SleeperClient
 from app.services.draft_results import completed_pick_label
@@ -183,5 +184,13 @@ class LeagueActivityService:
             teams=teams,
             trade_pairs=pairs,
             seasons_scanned=[season.league.season for season in snapshot.seasons],
+            player_origins={
+                player_id: PlayerOrigin(
+                    owner_id=origin.owner_id,
+                    drafted_season=origin.drafted_season,
+                    pick_number=origin.pick_number,
+                )
+                for player_id, origin in self._history.original_players(snapshot).items()
+            },
         )
 

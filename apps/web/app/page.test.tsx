@@ -11,6 +11,7 @@ const league = { league_id: "league-1", name: "Dynasty League", season: "2026", 
 const context: LeagueContext = {
   league, selected_user: { user_id: "user-1", username: "jake", display_name: "Jake", avatar: null },
   selected_roster: null, rosters: [], players: {},
+  origins_included: false,
   source: { provider: "Sleeper", retrieved_at: "2026-10-01T12:00:00Z" },
 };
 
@@ -42,7 +43,7 @@ describe("progressive league loading", () => {
     const pendingActivity = deferred<{ teams: []; trade_pairs: []; seasons_scanned: string[] }>();
     vi.mocked(getJson).mockImplementation((path) => {
       if (path.includes("/leagues?")) return Promise.resolve([league]) as never;
-      if (path.includes("/users/") && path.endsWith("/league-1")) return pendingContext.promise as never;
+      if (path.includes("/users/") && path.endsWith("/league-1?include_origins=false")) return pendingContext.promise as never;
       if (path.endsWith("/activity")) return pendingActivity.promise as never;
       if (path.endsWith("/history")) return Promise.resolve({ seasons: [] }) as never;
       return Promise.reject(new Error("Unexpected request: " + path));
@@ -57,6 +58,43 @@ describe("progressive league loading", () => {
     await act(async () => pendingActivity.resolve({ teams: [], trade_pairs: [], seasons_scanned: ["2026"] }));
     expect(await screen.findByRole("heading", { name: "Activity leaderboard" })).toBeInTheDocument();
     expect(screen.queryByText("Loading league activity")).not.toBeInTheDocument();
+  });
+
+  it("shows roster data before origins load and adds the OG badge when activity arrives", async () => {
+    const roster = {
+      roster_id: 1, owner_id: "user-1", owner_display_name: "Jake", team_name: "Jake's team",
+      owner_avatar_url: null, players: ["p1"], starters: ["p1"], taxi: [], reserve: [],
+      settings: {}, draft_picks: [],
+    };
+    const rosterContext: LeagueContext = {
+      ...context, selected_roster: roster, rosters: [roster],
+      players: {
+        p1: { player_id: "p1", full_name: "Test Player", nfl_team: "BUF", position: "QB",
+          eligible_positions: ["QB"], status: "Active", injury_status: null, number: null,
+          avatar_url: null, is_og: false, og_drafted_season: null, og_pick_number: null },
+      },
+    };
+    const pendingActivity = deferred<{
+      teams: []; trade_pairs: []; seasons_scanned: string[];
+      player_origins: Record<string, { owner_id: string; drafted_season: string; pick_number: number }>;
+    }>();
+    vi.mocked(getJson).mockImplementation((path) => {
+      if (path.includes("/leagues?")) return Promise.resolve([league]) as never;
+      if (path.endsWith("/activity")) return pendingActivity.promise as never;
+      if (path.endsWith("/history")) return Promise.resolve({ seasons: [] }) as never;
+      return Promise.resolve(rosterContext) as never;
+    });
+    const user = await connect();
+    await user.click(await screen.findByRole("button", { name: "Rosters" }));
+    expect(screen.getByText("Test Player")).toBeInTheDocument();
+    expect(screen.getByText("Checking original draft ownership…")).toBeInTheDocument();
+    expect(screen.queryByText("OG")).not.toBeInTheDocument();
+    await act(async () => pendingActivity.resolve({
+      teams: [], trade_pairs: [], seasons_scanned: ["2026"],
+      player_origins: { p1: { owner_id: "user-1", drafted_season: "2025", pick_number: 12 } },
+    }));
+    expect(screen.getByLabelText("OG · Drafted here in 2025 at pick 12 and has never left this franchise")).toBeInTheDocument();
+    expect(screen.queryByText("Checking original draft ownership…")).not.toBeInTheDocument();
   });
 
   it("loads statistics only when requested and clears the skeleton on failure", async () => {

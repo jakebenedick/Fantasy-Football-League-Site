@@ -127,10 +127,17 @@ class LeagueTradePair(BaseModel):
     trade_history: list[LeagueActivityTrade] = Field(default_factory=list)
 
 
+class PlayerOrigin(BaseModel):
+    owner_id: str
+    drafted_season: str
+    pick_number: int
+
+
 class LeagueActivity(BaseModel):
     teams: list[LeagueActivityTeam] = Field(default_factory=list)
     trade_pairs: list[LeagueTradePair] = Field(default_factory=list)
     seasons_scanned: list[str] = Field(default_factory=list)
+    player_origins: dict[str, PlayerOrigin] = Field(default_factory=dict)
 
 
 class LeagueMatchupPlayer(BaseModel):
@@ -346,5 +353,6 @@ class LeagueContext(BaseModel):
     selected_roster: FantasyRoster | None
     rosters: list[FantasyRoster]
     players: dict[str, Player] = Field(default_factory=dict)
+    origins_included: bool = True
     source: SourceMetadata
 

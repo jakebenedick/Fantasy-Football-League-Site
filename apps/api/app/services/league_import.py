@@ -49,7 +49,9 @@ class LeagueImportService:
     def __init__(self, client: SleeperClient) -> None:
         self._client = client
 
-    async def import_for_user(self, username: str, league_id: str) -> LeagueContext:
+    async def import_for_user(
+        self, username: str, league_id: str, *, include_origins: bool = True
+    ) -> LeagueContext:
         user = await self._client.get_user(username)
         league, raw_rosters, members, traded_picks, drafts = await asyncio.gather(
             self._client.get_league(league_id),
@@ -120,18 +122,19 @@ class LeagueImportService:
         players = {
             player_id: normalize_player(player_id, p) for player_id, p in raw_players.items()
         }
-        history_repository = LeagueHistoryRepository(self._client)
-        history_snapshot = await history_repository.load(league_id)
-        originals = history_repository.original_players(history_snapshot)
-        current_owner_by_player = {
-            player_id: roster.owner_id for roster in raw_rosters for player_id in roster.players
-        }
-        for player_id, player in players.items():
-            original = originals.get(player_id)
-            if original and current_owner_by_player.get(player_id) == original.owner_id:
-                player.is_og = True
-                player.og_drafted_season = original.drafted_season
-                player.og_pick_number = original.pick_number
+        if include_origins:
+            history_repository = LeagueHistoryRepository(self._client)
+            history_snapshot = await history_repository.load(league_id)
+            originals = history_repository.original_players(history_snapshot)
+            current_owner_by_player = {
+                player_id: roster.owner_id for roster in raw_rosters for player_id in roster.players
+            }
+            for player_id, player in players.items():
+                original = originals.get(player_id)
+                if original and current_owner_by_player.get(player_id) == original.owner_id:
+                    player.is_og = True
+                    player.og_drafted_season = original.drafted_season
+                    player.og_pick_number = original.pick_number
         league_data = league.model_dump()
         league_data["taxi_slots"] = int(league.settings.get("taxi_slots") or 0)
         league_data["avatar_url"] = (
@@ -143,6 +146,7 @@ class LeagueImportService:
             selected_roster=next((r for r in rosters if r.owner_id == user.user_id), None),
             rosters=rosters,
             players=players,
+            origins_included=include_origins,
             source=SourceMetadata(retrieved_at=datetime.now(UTC)),
         )
 
